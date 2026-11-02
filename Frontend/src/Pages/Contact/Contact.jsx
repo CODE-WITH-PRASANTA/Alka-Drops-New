@@ -1,12 +1,14 @@
-import React from 'react'
-import ContactMain from '../../Components/ContactMain/ContactMain'
+import React from "react";
+import Contactform from "../../Components/Contactform/Contactform";
+import ContactBreadcrumb from "../../Components/ContactBreadcrumb/ContactBreadcrumb";
 
 const Contact = () => {
   return (
     <div>
-        <ContactMain/>
+      <ContactBreadcrumb />
+      <Contactform />
     </div>
-  )
-}
+  );
+};
 
-export default Contact
+export default Contact;

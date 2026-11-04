@@ -46,11 +46,7 @@ const App = () => {
 
             {/* Blog */}
             <Route path="/blog" element={<Blog />} />
-            <Route path="/blog-detais" element={<BlogDetails/>} />
-            <Route
-              path="/blog-details"
-              element={<BlogCommentsSection />}
-            />
+            <Route path="/blog-details" element={<BlogDetails/>} />
 
             {/* Team and Gallery */}
             <Route path="/team" element={<Team />} />

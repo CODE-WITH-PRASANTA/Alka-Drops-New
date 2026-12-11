@@ -16,8 +16,19 @@ import {
   FiCheck,
   FiList,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import "./SubscriptionOrders.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 const SubscriptionOrders = () => {
   const [orders, setOrders] = useState([]);
@@ -51,8 +62,8 @@ const SubscriptionOrders = () => {
       setIsLoading(true);
       setErrorMsg("");
       const [ordersRes, deliveryRes] = await Promise.all([
-        API.get("/subscription-orders"),
-        API.get("/delivery-boys").catch(() => ({ data: { riders: [] } })),
+        axios.get(`${API_URL}/subscription-orders`, getAuthConfig()),
+        axios.get(`${API_URL}/delivery-boys`, getAuthConfig()).catch(() => ({ data: { riders: [] } })),
       ]);
 
       if (ordersRes.data?.success && Array.isArray(ordersRes.data.orders)) {
@@ -86,7 +97,11 @@ const SubscriptionOrders = () => {
 
   const handleStatusChange = async (orderId, newStatus) => {
     try {
-      const res = await API.patch(`/subscription-orders/${orderId}/status`, { status: newStatus });
+      const res = await axios.patch(
+        `${API_URL}/subscription-orders/${orderId}/status`,
+        { status: newStatus },
+        getAuthConfig()
+      );
       if (res.data?.success) {
         setOrders((prev) =>
           prev.map((ord) => (ord._id === orderId ? { ...ord, status: newStatus } : ord))
@@ -104,11 +119,15 @@ const SubscriptionOrders = () => {
         (b) => String(b._id) === String(deliveryBoyId) || b.partnerId === deliveryBoyId
       );
 
-      const res = await API.patch(`/subscription-orders/${orderId}/assign`, {
-        deliveryBoyId: deliveryBoyId === "Unassigned" ? "unassigned" : deliveryBoyId,
-        deliveryBoyName: chosenBoy ? chosenBoy.name : "Unassigned",
-        deliveryBoyPhone: chosenBoy ? chosenBoy.phone : "",
-      });
+      const res = await axios.patch(
+        `${API_URL}/subscription-orders/${orderId}/assign`,
+        {
+          deliveryBoyId: deliveryBoyId === "Unassigned" ? "unassigned" : deliveryBoyId,
+          deliveryBoyName: chosenBoy ? chosenBoy.name : "Unassigned",
+          deliveryBoyPhone: chosenBoy ? chosenBoy.phone : "",
+        },
+        getAuthConfig()
+      );
 
       if (res.data?.success) {
         setOrders((prev) =>
@@ -144,15 +163,19 @@ const SubscriptionOrders = () => {
     const ord = dropModal.order;
 
     try {
-      const res = await API.post(`/subscription-orders/${ord._id}/record-drop`, {
-        bottlesDelivered: dropModal.bottlesDelivered,
-        emptyJarsCollected: dropModal.emptyJarsCollected,
-        emptyJarReason: dropModal.emptyJarReason,
-        deliveredBy: ord.deliveryBoy?.name || ord.assignedDeliveryBoy?.name || "Delivery Partner",
-        partnerId: ord.deliveryBoy?.partnerId || ord.assignedDeliveryBoy?.partnerId || "",
-        status: dropModal.status,
-        notes: dropModal.notes || "Daily drop delivered",
-      });
+      const res = await axios.post(
+        `${API_URL}/subscription-orders/${ord._id}/record-drop`,
+        {
+          bottlesDelivered: dropModal.bottlesDelivered,
+          emptyJarsCollected: dropModal.emptyJarsCollected,
+          emptyJarReason: dropModal.emptyJarReason,
+          deliveredBy: ord.deliveryBoy?.name || ord.assignedDeliveryBoy?.name || "Delivery Partner",
+          partnerId: ord.deliveryBoy?.partnerId || ord.assignedDeliveryBoy?.partnerId || "",
+          status: dropModal.status,
+          notes: dropModal.notes || "Daily drop delivered",
+        },
+        getAuthConfig()
+      );
 
       if (res.data?.success) {
         setDropModal({
@@ -179,7 +202,7 @@ const SubscriptionOrders = () => {
       return;
     }
     try {
-      const res = await API.delete(`/subscription-orders/${orderId}`);
+      const res = await axios.delete(`${API_URL}/subscription-orders/${orderId}`, getAuthConfig());
       if (res.data?.success) {
         setOrders((prev) => prev.filter((ord) => ord._id !== orderId));
         showToast(`Order #${orderNum} deleted.`);

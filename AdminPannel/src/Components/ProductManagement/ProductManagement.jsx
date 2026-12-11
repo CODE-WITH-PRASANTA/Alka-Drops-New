@@ -12,18 +12,22 @@ import {
   FiDollarSign,
   FiEye,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import "./ProductManagement.css";
 
-const defaultMockProducts = [
-  { _id: "prod-1", title: "Alka Drops 20L Premium Jar", name: "Alka Drops 20L Premium Jar", category: "Jars & Cans", liter: "20 Litre", price: 95, originalPrice: 120, stock: 1450, status: "active", image: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=600" },
-  { _id: "prod-2", title: "Alka Drops 10L Dispenser Jar", name: "Alka Drops 10L Dispenser Jar", category: "Jars & Cans", liter: "10 Litre", price: 65, originalPrice: 85, stock: 680, status: "active", image: "https://images.unsplash.com/photo-1523362628745-0c100150b504?w=600" },
-  { _id: "prod-3", title: "Alka Drops 1L Bottled Water (Pack of 12)", name: "Alka Drops 1L Bottled Water (Pack of 12)", category: "Packaged Bottles", liter: "1 Litre x 12", price: 240, originalPrice: 280, stock: 320, status: "active", image: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=600" },
-  { _id: "prod-4", title: "Alka Drops 500ml Bottled Water (Pack of 24)", name: "Alka Drops 500ml Bottled Water (Pack of 24)", category: "Packaged Bottles", liter: "500ml x 24", price: 360, originalPrice: 420, stock: 450, status: "active", image: "https://images.unsplash.com/photo-1530549387789-4c1017266635?w=600" },
-];
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 const ProductManagement = () => {
-  const [products, setProducts] = useState(defaultMockProducts);
+  const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [isLoading, setIsLoading] = useState(false);
@@ -31,12 +35,11 @@ const ProductManagement = () => {
   const fetchProducts = async () => {
     try {
       setIsLoading(true);
-      const res = await API.get("/products");
-      if (res.data?.products && res.data.products.length > 0) {
-        setProducts(res.data.products);
-      }
+      const res = await axios.get(`${API_URL}/products`, getAuthConfig());
+      setProducts(Array.isArray(res.data?.products) ? res.data.products : []);
     } catch (err) {
-      console.log("Using default product list:", err);
+      console.error("Failed to fetch products:", err);
+      setProducts([]);
     } finally {
       setIsLoading(false);
     }

@@ -7,8 +7,19 @@ import {
   FiTrash2,
   FiInbox,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import "./EnquiryManagement.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 const EnquiryManagement = () => {
   const [enquiries, setEnquiries] = useState([]);
@@ -18,7 +29,7 @@ const EnquiryManagement = () => {
   const fetchEnquiries = async () => {
     setLoading(true);
     try {
-      const res = await API.get("/contact");
+      const res = await axios.get(`${API_URL}/contact`, getAuthConfig());
       if (res.data?.contacts) {
         const mapped = res.data.contacts.map((c) => ({
           _id: c._id,
@@ -56,7 +67,7 @@ const EnquiryManagement = () => {
       return;
     }
     try {
-      await API.delete(`/contact/${id}`);
+      await axios.delete(`${API_URL}/contact/${id}`, getAuthConfig());
       setEnquiries((prev) => prev.filter((e) => e._id !== id));
     } catch (err) {
       alert("Failed to delete enquiry.");

@@ -22,8 +22,19 @@ import {
   FiCopy,
   FiArrowRight,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import "./DeliveryBoyId.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 const DeliveryBoyId = () => {
   const navigate = useNavigate();
@@ -51,7 +62,7 @@ const DeliveryBoyId = () => {
     try {
       setIsLoading(true);
       setError("");
-      const res = await API.get("/delivery-boys");
+      const res = await axios.get(`${API_URL}/delivery-boys`, getAuthConfig());
       if (res.data?.success && Array.isArray(res.data.riders)) {
         setRiders(res.data.riders);
         if (res.data.stats) setServerStats(res.data.stats);
@@ -147,9 +158,11 @@ const DeliveryBoyId = () => {
     setNotification(`Status for ${rider.name} updated to "${nextStatus}".`);
 
     try {
-      await API.patch(`/delivery-boys/${rider._id || rider.partnerId}/status`, {
-        status: nextStatus,
-      });
+      await axios.patch(
+        `${API_URL}/delivery-boys/${rider._id || rider.partnerId}/status`,
+        { status: nextStatus },
+        getAuthConfig()
+      );
     } catch (err) {
       // Rollback on failure
       setRiders((prev) =>
@@ -176,7 +189,7 @@ const DeliveryBoyId = () => {
     }
 
     try {
-      await API.delete(`/delivery-boys/${rider._id || rider.partnerId}`);
+      await axios.delete(`${API_URL}/delivery-boys/${rider._id || rider.partnerId}`, getAuthConfig());
       setRiders((prev) =>
         prev.filter((r) => r._id !== rider._id && r.partnerId !== rider.partnerId)
       );

@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./HomeTestimonial.css";
-import API from "../../services/api";
+import axios from "axios";
 
-const AUTOPLAY_DELAY = 3000; // ms between slides
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+const AUTOPLAY_DELAY = 3200; // ms between slides
 const MAX_PER_VIEW = 3; // clones needed for a seamless loop
-const DEFAULT_AVATAR =
-  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80";
 
 const getPerView = () => {
   if (typeof window === "undefined") return 3;
@@ -13,6 +13,15 @@ const getPerView = () => {
   if (window.innerWidth >= 700) return 2;
   return 1;
 };
+
+const getInitials = (name = "") =>
+  name
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase() || "C";
 
 const Stars = ({ rating }) => (
   <div
@@ -34,11 +43,15 @@ const Stars = ({ rating }) => (
 );
 
 const TestimonialCard = ({ item, hidden }) => {
-  const avatarSrc = item.image || item.avatar || DEFAULT_AVATAR;
-  const authorName = item.name || item.customer || "Customer";
-  const authorRole = item.role || "Verified Customer";
-  const commentText = item.text || item.comment || item.feedback || "";
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const avatarSrc = item.image || item.avatar || "";
+  const authorName = item.customer || item.name || "Customer";
+  const authorRole = item.role || "Verified Customer, Bhubaneswar";
+  const commentText = item.comment || item.text || item.feedback || "";
   const ratingValue = Number(item.rating) || 5;
+  const reviewTitle = item.title && item.title !== "Customer Review" && item.title !== "Alkaline Water Customer Review" ? item.title : "";
+  const productName = item.product || "";
+  const isVerified = item.verified !== false;
 
   return (
     <article
@@ -46,21 +59,46 @@ const TestimonialCard = ({ item, hidden }) => {
       aria-hidden={hidden ? "true" : undefined}
     >
       <span className="home-testimonial__avatar">
-        <img
-          src={avatarSrc}
-          alt={hidden ? "" : authorName}
-          className="home-testimonial__avatar-image"
-          loading="lazy"
-          decoding="async"
-          draggable="false"
-          onError={(e) => {
-            e.currentTarget.onerror = null;
-            e.currentTarget.src = DEFAULT_AVATAR;
-          }}
-        />
+        {avatarSrc && !avatarFailed ? (
+          <img
+            src={avatarSrc}
+            alt={hidden ? "" : authorName}
+            className="home-testimonial__avatar-image"
+            loading="lazy"
+            decoding="async"
+            draggable="false"
+            onError={() => setAvatarFailed(true)}
+          />
+        ) : (
+          <span className="home-testimonial__avatar-initials" aria-hidden="true">
+            {getInitials(authorName)}
+          </span>
+        )}
       </span>
 
-      <Stars rating={ratingValue} />
+      <div className="home-testimonial__metaRow">
+        <Stars rating={ratingValue} />
+        {isVerified && (
+          <span className="home-testimonial__verifiedBadge">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+            Verified Buyer
+          </span>
+        )}
+      </div>
+
+      {productName && (
+        <span className="home-testimonial__productBadge">
+          {productName}
+        </span>
+      )}
+
+      {reviewTitle && (
+        <h4 className="home-testimonial__cardTitle">
+          &ldquo;{reviewTitle}&rdquo;
+        </h4>
+      )}
 
       <p className="home-testimonial__text">{commentText}</p>
 
@@ -89,7 +127,7 @@ const HomeTestimonial = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(true); // Default to visible for instant rendering
   const [perView, setPerView] = useState(getPerView);
   const [index, setIndex] = useState(0);
   const [animate, setAnimate] = useState(true);
@@ -101,43 +139,56 @@ const HomeTestimonial = () => {
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* Fetch live published reviews from backend */
-  useEffect(() => {
-    let isMounted = true;
-    const fetchPublishedReviews = async () => {
-      try {
-        setIsLoading(true);
-        const res = await API.get("/reviews", {
-          params: { status: "Published" },
-        });
-        if (isMounted) {
-          const list = Array.isArray(res.data?.reviews)
-            ? res.data.reviews
-            : Array.isArray(res.data?.data)
-            ? res.data.data
-            : Array.isArray(res.data)
-            ? res.data
-            : [];
-          setTestimonials(list);
-          setError(null);
-        }
-      } catch (err) {
-        console.error("Error loading home testimonials:", err);
-        if (isMounted) {
-          setError("Failed to load client testimonials.");
-        }
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    };
+  /* Fetch live published reviews from backend (http://localhost:5174/admin/review-management) */
+  const fetchPublishedReviews = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const res = await axios.get(`${API_URL}/reviews`, {
+        params: { status: "Published", limit: 100 },
+      });
+      let list = Array.isArray(res.data?.reviews)
+        ? res.data.reviews
+        : Array.isArray(res.data?.data)
+        ? res.data.data
+        : Array.isArray(res.data)
+        ? res.data
+        : [];
 
-    fetchPublishedReviews();
-    return () => {
-      isMounted = false;
-    };
+      setTestimonials(list);
+      setError(null);
+    } catch (err) {
+      console.error("Error loading home testimonials:", err);
+      setError("Failed to load client testimonials.");
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    fetchPublishedReviews();
+
+    // Re-fetch when browser window regains focus or after admin updates
+    const handleFocus = () => fetchPublishedReviews();
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("alkaReviewUpdated", handleFocus);
+
+    return () => {
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("alkaReviewUpdated", handleFocus);
+    };
+  }, [fetchPublishedReviews]);
+
   const TOTAL = testimonials.length;
+
+  /* Ensure enough clones so the viewport is always completely filled without white gaps */
+  const clones = useMemo(() => {
+    if (TOTAL === 0) return [];
+    const list = [];
+    while (list.length < Math.max(perView, MAX_PER_VIEW)) {
+      list.push(...testimonials);
+    }
+    return list.slice(0, Math.max(perView, MAX_PER_VIEW));
+  }, [testimonials, TOTAL, perView]);
 
   /* Reveal on scroll */
   useEffect(() => {
@@ -282,7 +333,6 @@ const HomeTestimonial = () => {
   };
 
   const activeDot = TOTAL > 0 ? index % TOTAL : 0;
-  const clones = TOTAL > 0 ? testimonials.slice(0, Math.min(TOTAL, MAX_PER_VIEW)) : [];
 
   return (
     <section

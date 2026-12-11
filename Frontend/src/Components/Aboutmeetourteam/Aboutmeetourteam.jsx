@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import API from "../../services/api";
+import axios from "axios";
 import "./Aboutmeetourteam.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const TeamCard = ({ member, hidden }) => (
   <article className="about-team-card" aria-hidden={hidden ? "true" : undefined}>
@@ -67,7 +69,7 @@ const Aboutmeetourteam = () => {
   /* Fetch live team members from database via Axios */
   useEffect(() => {
     let isMounted = true;
-    API.get("/team?status=active")
+    axios.get(`${API_URL}/team?status=active`)
       .then((res) => {
         if (!isMounted) return;
         if (res.data?.success && Array.isArray(res.data.members)) {

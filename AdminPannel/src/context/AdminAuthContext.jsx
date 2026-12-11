@@ -1,5 +1,17 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
-import API from "../services/api";
+import axios from "axios";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = (tokenOverride = null) => {
+  const savedToken =
+    tokenOverride ||
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(savedToken ? { headers: { Authorization: `Bearer ${savedToken}` } } : {}),
+  };
+};
 
 const AdminAuthContext = createContext(null);
 
@@ -32,8 +44,7 @@ export const AdminAuthProvider = ({ children }) => {
     }
 
     try {
-      API.defaults.headers.common["Authorization"] = `Bearer ${savedToken}`;
-      const res = await API.get("/admin-users/me");
+      const res = await axios.get(`${API_URL}/admin-users/me`, getAuthConfig(savedToken));
       if (res.data?.success && res.data.user) {
         setAdminUser(res.data.user);
         localStorage.setItem("alka_admin_user", JSON.stringify(res.data.user));
@@ -56,7 +67,7 @@ export const AdminAuthProvider = ({ children }) => {
   // Login handler
   const login = async (identifier, password) => {
     try {
-      const res = await API.post("/admin-users/login", { identifier, password });
+      const res = await axios.post(`${API_URL}/admin-users/login`, { identifier, password }, { withCredentials: true });
       if (res.data?.success) {
         const { token: newToken, user } = res.data;
         setToken(newToken);
@@ -64,7 +75,6 @@ export const AdminAuthProvider = ({ children }) => {
 
         localStorage.setItem("alka_admin_token", newToken);
         localStorage.setItem("alka_admin_user", JSON.stringify(user));
-        API.defaults.headers.common["Authorization"] = `Bearer ${newToken}`;
 
         return { success: true, user };
       }
@@ -85,12 +95,11 @@ export const AdminAuthProvider = ({ children }) => {
       localStorage.removeItem("alka_admin_token");
       localStorage.removeItem("alka_admin_user");
     } catch {}
-    delete API.defaults.headers.common["Authorization"];
   };
 
   const refreshUser = async () => {
     try {
-      const res = await API.get("/admin-users/me");
+      const res = await axios.get(`${API_URL}/admin-users/me`, getAuthConfig());
       if (res.data?.success && res.data.user) {
         setAdminUser(res.data.user);
         localStorage.setItem("alka_admin_user", JSON.stringify(res.data.user));

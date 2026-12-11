@@ -19,11 +19,9 @@ import {
   ShoppingCart,
   CalendarDays,
   Truck,
-  ChartNoAxesColumn,
   Mail,
   Star,
   FileText,
-  ClipboardList,
   Tag,
   MessageSquare,
   PackageCheck,
@@ -101,14 +99,8 @@ const routeTitles = {
   "/admin/delivery-boy-id": "Delivery Boy ID Generation",
   "/delivery-boy-id": "Delivery Boy ID Generation",
 
-  "/admin/assigning-bottle": "Assigning Bottle",
-  "/assigning-bottle": "Assigning Bottle",
-
   "/admin/settings": "Settings",
   "/settings": "Settings",
-
-  "/admin/report-management": "Report Management",
-  "/report-management": "Report Management",
 
   "/admin/enquiry-management": "Enquiry Management",
   "/enquiry-management": "Enquiry Management",
@@ -182,14 +174,8 @@ const routeIcons = {
   "/admin/delivery-boy-id": Truck,
   "/delivery-boy-id": Truck,
 
-  "/admin/assigning-bottle": ClipboardList,
-  "/assigning-bottle": ClipboardList,
-
   "/admin/settings": Settings,
   "/settings": Settings,
-
-  "/admin/report-management": ChartNoAxesColumn,
-  "/report-management": ChartNoAxesColumn,
 
   "/admin/enquiry-management": Mail,
   "/enquiry-management": Mail,
@@ -223,9 +209,6 @@ const routeParents = {
 
   "/admin/delivery-boy-id": "Delivery Boy Management",
   "/delivery-boy-id": "Delivery Boy Management",
-
-  "/admin/assigning-bottle": "Delivery Boy Management",
-  "/assigning-bottle": "Delivery Boy Management",
 };
 
 /* =========================================

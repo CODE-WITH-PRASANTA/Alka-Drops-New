@@ -13,26 +13,10 @@ connectDB();
 
 const app = express();
 
-// Allowed CORS origins with credentials support
-const allowedOrigins = [
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "http://127.0.0.1:5173",
-  "http://127.0.0.1:5174",
-];
-if (process.env.CLIENT_URL) allowedOrigins.push(process.env.CLIENT_URL);
-if (process.env.ADMIN_URL) allowedOrigins.push(process.env.ADMIN_URL);
-
 // Middlewares
 app.use(
   cors({
-    origin: (origin, callback) => {
-      // Allow non-browser requests (Postman, curl) or matching origins or dev environments
-      if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== "production") {
-        return callback(null, origin || true);
-      }
-      return callback(new Error("CORS policy violation: origin not allowed."));
-    },
+    origin: true,
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept"],

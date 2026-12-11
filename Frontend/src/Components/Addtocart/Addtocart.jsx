@@ -25,60 +25,18 @@ import {
   FiEdit2,
   FiAlertCircle,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import { useShop } from "../../context/ShopContext";
 import "./Addtocart.css";
 
-const demoProducts = [
-  {
-    id: "demo-101",
-    name: "Alka Premium Mineral Water",
-    category: "Mineral Water",
-    description: "Refreshing mineral-rich drinking water for everyday hydration.",
-    price: 159,
-    oldPrice: 199,
-    qty: 2,
-    image:
-      "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=700&auto=format&fit=crop&q=85",
-    badge: "BEST SELLER",
-  },
-  {
-    id: "demo-102",
-    name: "Pure Blue Water Bottle",
-    category: "Water Bottle",
-    description: "Premium reusable water bottle with a stylish finish.",
-    price: 249,
-    oldPrice: 299,
-    qty: 1,
-    image:
-      "https://images.unsplash.com/photo-1523362628745-0c100150b504?w=700&auto=format&fit=crop&q=85",
-    badge: "POPULAR",
-  },
-  {
-    id: "demo-103",
-    name: "Fresh Drop Water Jar",
-    category: "20 Litre Water",
-    description: "Convenient water jar for home and office requirements.",
-    price: 120,
-    oldPrice: 150,
-    qty: 2,
-    image:
-      "https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=700&auto=format&fit=crop&q=85",
-    badge: "VALUE PICK",
-  },
-  {
-    id: "demo-104",
-    name: "Crystal Clear Hydration",
-    category: "Premium Collection",
-    description: "Everyday hydration with a clean and refreshing experience.",
-    price: 189,
-    oldPrice: 229,
-    qty: 1,
-    image:
-      "https://images.unsplash.com/photo-1564419320461-6870880221ad?w=700&auto=format&fit=crop&q=85",
-    badge: "NEW",
-  },
-];
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token = localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 const fallbackImage =
   "https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=700&auto=format&fit=crop&q=85";
@@ -282,7 +240,7 @@ const Addtocart = () => {
         addresses: existingAddresses,
       };
 
-      const res = await API.put("/auth/profile", payload);
+      const res = await axios.put(`${API_URL}/auth/profile`, payload, getAuthConfig());
       if (res.data?.success && res.data.user) {
         const fresh = res.data.user;
         setUserProfile(fresh);
@@ -330,7 +288,7 @@ const Addtocart = () => {
 
       try {
         if (isMounted) setIsFetchingAddress(true);
-        const res = await API.get("/auth/me");
+        const res = await axios.get(`${API_URL}/auth/me`, getAuthConfig());
         if (isMounted && res.data?.success && res.data.user) {
           const freshUser = res.data.user;
           setUserProfile(freshUser);
@@ -437,14 +395,18 @@ const Addtocart = () => {
 
     try {
       // 1. Create Razorpay order on backend
-      const orderRes = await API.post("/orders/razorpay/create-order", {
-        amount: cartTotal,
-        currency: "INR",
-        notes: {
-          customerName: recipientName,
-          customerPhone: cleanPhone,
+      const orderRes = await axios.post(
+        `${API_URL}/orders/razorpay/create-order`,
+        {
+          amount: cartTotal,
+          currency: "INR",
+          notes: {
+            customerName: recipientName,
+            customerPhone: cleanPhone,
+          },
         },
-      });
+        getAuthConfig()
+      );
 
       if (!orderRes.data?.success || !orderRes.data?.orderId) {
         throw new Error(orderRes.data?.message || "Failed to initialize Razorpay payment order.");
@@ -483,7 +445,9 @@ const Addtocart = () => {
           try {
             setIsProcessingPayment(true);
             // 3. Verify signature and create order on backend
-            const verifyRes = await API.post("/orders/razorpay/verify-payment", {
+            const verifyRes = await axios.post(
+              `${API_URL}/orders/razorpay/verify-payment`,
+              {
               razorpayOrderId: response.razorpay_order_id,
               razorpayPaymentId: response.razorpay_payment_id,
               razorpaySignature: response.razorpay_signature,
@@ -513,7 +477,7 @@ const Addtocart = () => {
               discountAmount: totalSavings || 0,
               deliverySlot: shippingForm.deliverySlot || "Standard (1-2 days)",
               notes: shippingForm.notes?.trim() || "",
-            });
+            }, getAuthConfig());
 
             if (verifyRes.data?.success && verifyRes.data?.order) {
               clearCart();
@@ -543,11 +507,6 @@ const Addtocart = () => {
       showToast(err.response?.data?.message || err.message || "Failed to launch Razorpay checkout.", "error");
       setIsProcessingPayment(false);
     }
-  };
-
-  const restoreDemoProducts = () => {
-    setCart(demoProducts);
-    showToast("Demo products loaded to cart!", "success");
   };
 
   const handleSaveForLater = (item) => {

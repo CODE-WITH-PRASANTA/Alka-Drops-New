@@ -23,21 +23,24 @@ const generateToken = (user) => {
 // Helper: Get Today's Date String in YYYY-MM-DD
 const getTodayDateStr = () => new Date().toISOString().slice(0, 10);
 
-// Auto-seed default Super Admin if collection is completely empty
+// Auto-seed Super Admin from environment variables if collection is empty
 const seedDefaultAdminIfEmpty = async () => {
+  const envEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const envPassword = process.env.ADMIN_PASSWORD;
+  if (!envEmail || !envPassword) return;
+
   const adminCount = await AdminUser.countDocuments({ role: "admin" });
   if (adminCount === 0) {
     const defaultAdmin = new AdminUser({
-      name: "Super Administrator",
-      email: "admin@alkadrops.com",
-      password: "AlkaAdmin@2026",
-      phone: "+91 9876543210",
+      name: process.env.ADMIN_NAME || "Super Administrator",
+      email: envEmail,
+      password: envPassword,
+      phone: process.env.ADMIN_PHONE || "",
       role: "admin",
       status: "Active",
       dutyStatus: "On Duty",
     });
     await defaultAdmin.save();
-    console.log("Seeded default Super Admin: admin@alkadrops.com / AlkaAdmin@2026");
   }
 };
 
@@ -76,6 +79,28 @@ const loginAdminUser = async (req, res) => {
     let user = await AdminUser.findOne({
       $or: searchConditions,
     }).populate("deliveryBoyRef");
+
+    // 1b. If logging in with .env ADMIN_EMAIL & ADMIN_PASSWORD, ensure AdminUser record exists & matches
+    const envAdminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const envAdminPassword = process.env.ADMIN_PASSWORD;
+    if (
+      !user &&
+      envAdminEmail &&
+      envAdminPassword &&
+      cleanId.toLowerCase() === envAdminEmail &&
+      password === envAdminPassword
+    ) {
+      user = new AdminUser({
+        name: process.env.ADMIN_NAME || "Super Administrator",
+        email: envAdminEmail,
+        password: envAdminPassword,
+        phone: process.env.ADMIN_PHONE || "",
+        role: "admin",
+        status: "Active",
+        dutyStatus: "On Duty",
+      });
+      await user.save();
+    }
 
     // 2. If not found in AdminUser, check if this is an existing DeliveryBoy registered earlier
     if (!user) {

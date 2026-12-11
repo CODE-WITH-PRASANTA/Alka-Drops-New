@@ -1,7 +1,18 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import API from "../../services/api";
+import axios from "axios";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 import {
   FiGrid,
@@ -31,21 +42,13 @@ import {
 
 import "./BlogManagement.css";
 
-/* =========================================================
-   LOCAL STORAGE CONFIGURATION
-   Must match BlogPosting.jsx
-========================================================= */
-
-const STORAGE_KEY = "rhino_blog_posts";
-
 const categories = [
+  "Hydration & Health",
+  "Water Quality & Purity",
+  "Eco & Refills",
+  "Delivery Updates",
+  "Alkaline Benefits",
   "Industry News",
-  "Machinery & Equipment",
-  "Construction",
-  "Technology",
-  "Product Updates",
-  "Company News",
-  "Guides & Tutorials",
   "Other",
 ];
 
@@ -56,338 +59,8 @@ const statusOptions = [
 ];
 
 /* =========================================================
-   DUMMY BLOG DATA
-   Used only when localStorage is empty.
+   HELPERS
 ========================================================= */
-
-const initialBlogs = [
-  {
-    id: 1001,
-    code: "BLOG-0001",
-    title: "Modern Construction Equipment Transforming Industries",
-
-    category: "Machinery & Equipment",
-
-    postedBy: "Admin",
-    authorName: "Admin",
-
-    location: "Bhubaneswar, Odisha",
-
-    description: `
-      <h2>The Future of Construction Equipment</h2>
-      <p>Modern construction equipment plays an important role in completing projects efficiently and safely. From advanced excavators to heavy-duty cranes, technology is transforming the construction industry.</p>
-      <h3>Why Modern Machinery Matters</h3>
-      <ul>
-        <li>Improved construction productivity.</li>
-        <li>Better operational efficiency.</li>
-        <li>Reduced manual effort.</li>
-        <li>Enhanced workplace safety.</li>
-      </ul>
-      <p>Choosing the right equipment can make a significant difference in project performance.</p>
-    `,
-
-    excerpt:
-      "Discover how modern construction equipment and advanced machinery are transforming the construction industry.",
-
-    quote:
-      "The right machinery turns challenging projects into achievable results.",
-
-    tags: "Construction, Heavy Equipment, Machinery, Technology",
-
-    seoTitle:
-      "Modern Construction Equipment | Rhino's Equipment",
-
-    seoDescription:
-      "Explore modern construction machinery, heavy equipment and innovative solutions for better construction productivity.",
-
-    featuredImage: {
-      name: "construction-equipment.jpg",
-      data:
-        "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1200&q=85",
-    },
-
-    otherImages: [],
-    documents: [],
-
-    status: "Published",
-    views: 1250,
-
-    createdAt: "2026-10-28T10:00:00.000Z",
-    updatedAt: "2026-10-28T10:00:00.000Z",
-  },
-
-  {
-    id: 1002,
-    code: "BLOG-0002",
-    title: "How to Choose the Right Excavator for Your Project",
-
-    category: "Guides & Tutorials",
-
-    postedBy: "Technical Team",
-    authorName: "Technical Team",
-
-    location: "Cuttack, Odisha",
-
-    description: `
-      <h2>Choosing the Right Excavator</h2>
-      <p>Selecting the correct excavator is essential for successful construction operations. Every project has different requirements based on site conditions, working depth and material handling.</p>
-      <h3>Things to Consider</h3>
-      <ol>
-        <li>Project size and requirements.</li>
-        <li>Operating weight and machine capacity.</li>
-        <li>Fuel efficiency and maintenance.</li>
-        <li>Availability of spare parts.</li>
-      </ol>
-      <p>Always evaluate the equipment specifications before making a decision.</p>
-    `,
-
-    excerpt:
-      "Learn the important factors to consider before selecting an excavator for your construction project.",
-
-    quote:
-      "Choosing the right machine is the first step toward efficient construction.",
-
-    tags: "Excavator, Construction, Equipment Guide",
-
-    seoTitle:
-      "How to Choose an Excavator | Rhino's Equipment",
-
-    seoDescription:
-      "A practical guide to choosing the right excavator based on project size, machine capacity and construction requirements.",
-
-    featuredImage: {
-      name: "excavator-guide.jpg",
-      data:
-        "https://images.unsplash.com/photo-1580901368919-7738efb0f87e?auto=format&fit=crop&w=1200&q=85",
-    },
-
-    otherImages: [],
-    documents: [],
-
-    status: "Published",
-    views: 845,
-
-    createdAt: "2026-10-25T10:00:00.000Z",
-    updatedAt: "2026-10-25T10:00:00.000Z",
-  },
-
-  {
-    id: 1003,
-    code: "BLOG-0003",
-    title: "The Importance of Regular Machinery Maintenance",
-
-    category: "Guides & Tutorials",
-
-    postedBy: "Maintenance Team",
-    authorName: "Maintenance Team",
-
-    location: "Odisha, India",
-
-    description: `
-      <h2>Keep Your Equipment Running Efficiently</h2>
-      <p>Regular maintenance helps construction machinery perform reliably while reducing unexpected breakdowns.</p>
-      <h3>Essential Maintenance Practices</h3>
-      <ul>
-        <li>Inspect engine oil regularly.</li>
-        <li>Check hydraulic systems.</li>
-        <li>Monitor tire and track conditions.</li>
-        <li>Schedule regular servicing.</li>
-      </ul>
-      <p>Preventive maintenance improves equipment life and operational reliability.</p>
-    `,
-
-    excerpt:
-      "Understand why regular servicing and preventive maintenance are important for heavy machinery.",
-
-    quote:
-      "Well-maintained machinery delivers dependable performance.",
-
-    tags: "Maintenance, Heavy Machinery, Equipment Care",
-
-    seoTitle:
-      "Heavy Machinery Maintenance Guide | Rhino's Equipment",
-
-    seoDescription:
-      "Learn essential machinery maintenance practices to improve equipment performance and reduce unexpected breakdowns.",
-
-    featuredImage: {
-      name: "machinery-maintenance.jpg",
-      data:
-        "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1200&q=85",
-    },
-
-    otherImages: [],
-    documents: [],
-
-    status: "Draft",
-    views: 0,
-
-    createdAt: "2026-10-22T10:00:00.000Z",
-    updatedAt: "2026-10-22T10:00:00.000Z",
-  },
-
-  {
-    id: 1004,
-    code: "BLOG-0004",
-    title: "Why Material Handling Equipment Matters",
-
-    category: "Machinery & Equipment",
-
-    postedBy: "Rhino Editorial Team",
-    authorName: "Rhino Editorial Team",
-
-    location: "Bhubaneswar, Odisha",
-
-    description: `
-      <h2>Improving Material Handling Operations</h2>
-      <p>Material handling equipment supports the movement, storage and management of materials across industrial and construction sites.</p>
-      <h3>Major Benefits</h3>
-      <ul>
-        <li>Improved workflow.</li>
-        <li>Reduced handling time.</li>
-        <li>Better material organization.</li>
-        <li>Increased workplace efficiency.</li>
-      </ul>
-    `,
-
-    excerpt:
-      "Explore the role of material handling equipment in improving industrial and construction operations.",
-
-    quote:
-      "Efficiency begins with smarter material movement.",
-
-    tags: "Material Handling, Industrial Equipment, Productivity",
-
-    seoTitle:
-      "Material Handling Equipment | Rhino's Equipment",
-
-    seoDescription:
-      "Discover the importance of material handling equipment for industrial productivity and construction operations.",
-
-    featuredImage: {
-      name: "material-handling.jpg",
-      data:
-        "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=85",
-    },
-
-    otherImages: [],
-    documents: [],
-
-    status: "Published",
-    views: 642,
-
-    createdAt: "2026-10-19T10:00:00.000Z",
-    updatedAt: "2026-10-19T10:00:00.000Z",
-  },
-
-  {
-    id: 1005,
-    code: "BLOG-0005",
-    title: "Technology and Innovation in Heavy Equipment",
-
-    category: "Technology",
-
-    postedBy: "Technical Team",
-    authorName: "Technical Team",
-
-    location: "India",
-
-    description: `
-      <h2>Technology Is Changing Heavy Equipment</h2>
-      <p>Modern machinery increasingly uses advanced monitoring systems, automation and digital technologies to improve performance.</p>
-      <h3>Emerging Developments</h3>
-      <ul>
-        <li>Smart equipment monitoring.</li>
-        <li>Automated machine controls.</li>
-        <li>Advanced safety systems.</li>
-        <li>Digital maintenance planning.</li>
-      </ul>
-    `,
-
-    excerpt:
-      "Discover how technology, automation and smart monitoring are shaping the future of heavy equipment.",
-
-    quote:
-      "Innovation makes powerful machinery even smarter.",
-
-    tags: "Innovation, Technology, Automation, Machinery",
-
-    seoTitle:
-      "Heavy Equipment Technology and Innovation",
-
-    seoDescription:
-      "Explore modern technology, automation and smart monitoring in the heavy equipment industry.",
-
-    featuredImage: {
-      name: "equipment-technology.jpg",
-      data:
-        "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=85",
-    },
-
-    otherImages: [],
-    documents: [],
-
-    status: "Published",
-    views: 1890,
-
-    createdAt: "2026-10-15T10:00:00.000Z",
-    updatedAt: "2026-10-15T10:00:00.000Z",
-  },
-
-  {
-    id: 1006,
-    code: "BLOG-0006",
-    title: "Safety Tips for Operating Heavy Machinery",
-
-    category: "Industry News",
-
-    postedBy: "Safety Team",
-    authorName: "Safety Team",
-
-    location: "Odisha, India",
-
-    description: `
-      <h2>Safety First on Every Worksite</h2>
-      <p>Safe equipment operation is essential for protecting workers and maintaining efficient project operations.</p>
-      <h3>Important Safety Practices</h3>
-      <ol>
-        <li>Inspect machinery before operation.</li>
-        <li>Use appropriate protective equipment.</li>
-        <li>Follow manufacturer instructions.</li>
-        <li>Ensure operators are properly trained.</li>
-      </ol>
-    `,
-
-    excerpt:
-      "Important safety practices that help operators work responsibly with heavy construction machinery.",
-
-    quote:
-      "A safe worksite is a productive worksite.",
-
-    tags: "Safety, Heavy Machinery, Construction",
-
-    seoTitle:
-      "Heavy Machinery Safety Tips | Rhino's Equipment",
-
-    seoDescription:
-      "Learn essential safety practices for operating heavy machinery and maintaining a safer construction site.",
-
-    featuredImage: {
-      name: "machinery-safety.jpg",
-      data:
-        "https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?auto=format&fit=crop&w=1200&q=85",
-    },
-
-    otherImages: [],
-    documents: [],
-
-    status: "Scheduled",
-    views: 0,
-
-    createdAt: "2026-11-02T10:00:00.000Z",
-    updatedAt: "2026-11-02T10:00:00.000Z",
-  },
-];
 
 /* =========================================================
    HELPERS
@@ -446,30 +119,6 @@ const formatDate = (date) => {
   }
 };
 
-const getInitialBlogs = () => {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-
-    if (saved !== null) {
-      const parsed = JSON.parse(saved);
-
-      if (Array.isArray(parsed)) {
-        return parsed;
-      }
-    }
-
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(initialBlogs)
-    );
-
-    return initialBlogs;
-  } catch (error) {
-    console.error("Unable to initialize blog data:", error);
-    return initialBlogs;
-  }
-};
-
 /* =========================================================
    MAIN COMPONENT
 ========================================================= */
@@ -484,21 +133,16 @@ const BlogManagement = () => {
   const fetchBlogsFromBackend = async () => {
     try {
       setIsLoadingBlogs(true);
-      const res = await API.get("/blogs");
+      const res = await axios.get(`${API_URL}/blogs`, getAuthConfig());
       const data = res.data;
       if (data.success && Array.isArray(data.blogs)) {
         setBlogs(data.blogs);
       } else {
-        // Fallback to local storage if needed
-        const local = localStorage.getItem(STORAGE_KEY);
-        if (local) setBlogs(JSON.parse(local));
+        setBlogs([]);
       }
     } catch (err) {
-      console.warn("Could not load blogs from backend, fallback to local storage:", err);
-      try {
-        const local = localStorage.getItem(STORAGE_KEY);
-        if (local) setBlogs(JSON.parse(local));
-      } catch {}
+      console.error("Could not load blogs from backend:", err);
+      setBlogs([]);
     } finally {
       setIsLoadingBlogs(false);
     }
@@ -518,7 +162,7 @@ const BlogManagement = () => {
   const [dbCategories, setDbCategories] = useState([]);
 
   useEffect(() => {
-    API.get("/categories?status=active")
+    axios.get(`${API_URL}/categories?status=active`, getAuthConfig())
       .then((res) => {
         if (res.data?.success && Array.isArray(res.data.categories)) {
           setDbCategories(res.data.categories.map((c) => c.name));
@@ -553,21 +197,6 @@ const BlogManagement = () => {
   const [notice, setNotice] = useState("");
 
   const itemsPerPage = 6;
-
-  /* =====================================================
-     SAVE DATA LOCALLY (BACKUP)
-  ===================================================== */
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(blogs)
-      );
-    } catch (error) {
-      console.error("Local storage error:", error);
-    }
-  }, [blogs]);
 
   /* =====================================================
      CREATE BLOG -> REDIRECT TO BLOG POST
@@ -748,7 +377,7 @@ const BlogManagement = () => {
 
     try {
       if (typeof deleteId === "string" && deleteId.length >= 12) {
-        await API.delete(`/blogs/${deleteId}`);
+        await axios.delete(`${API_URL}/blogs/${deleteId}`, getAuthConfig());
       }
 
       setBlogs((previous) =>
@@ -781,7 +410,7 @@ const BlogManagement = () => {
 
     try {
       if (typeof id === "string" && id.length >= 12) {
-        await API.put(`/blogs/${id}`, { status: nextStatus });
+        await axios.put(`${API_URL}/blogs/${id}`, { status: nextStatus }, getAuthConfig());
       }
 
       setBlogs((previous) =>

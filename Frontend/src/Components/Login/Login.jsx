@@ -20,7 +20,9 @@ import {
   FiX,
 } from "react-icons/fi";
 import { FcGoogle } from "react-icons/fc";
-import API from "../../services/api";
+import axios from "axios";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 /* Put your image at src/assets/login-image.png and adjust this path if needed */
 import loginImage from "../../assets/login-image.png";
@@ -280,10 +282,14 @@ const Login = ({ defaultMode = "login" }) => {
     setLoginStatus({ type: "", message: "" });
 
     try {
-      const res = await API.post("/auth/login", {
-        email: loginData.email.trim(),
-        password: loginData.password,
-      });
+      const res = await axios.post(
+        `${API_URL}/auth/login`,
+        {
+          email: loginData.email.trim(),
+          password: loginData.password,
+        },
+        { withCredentials: true }
+      );
 
       if (res.data?.token) {
         localStorage.setItem("alka_user_token", res.data.token);
@@ -367,12 +373,16 @@ const Login = ({ defaultMode = "login" }) => {
     setRegisterStatus({ type: "", message: "" });
 
     try {
-      const res = await API.post("/auth/register", {
-        name: registerData.name.trim(),
-        email: registerData.email.trim(),
-        phone: registerData.phone.trim(),
-        password: registerData.password,
-      });
+      const res = await axios.post(
+        `${API_URL}/auth/register`,
+        {
+          name: registerData.name.trim(),
+          email: registerData.email.trim(),
+          phone: registerData.phone.trim(),
+          password: registerData.password,
+        },
+        { withCredentials: true }
+      );
 
       if (!mounted.current) return;
 
@@ -446,7 +456,11 @@ const Login = ({ defaultMode = "login" }) => {
     setForgotErrors({});
 
     try {
-      const res = await API.post("/auth/send-reset-otp", { identifier: id });
+      const res = await axios.post(
+        `${API_URL}/auth/send-reset-otp`,
+        { identifier: id },
+        { withCredentials: true }
+      );
       if (mounted.current) {
         setForgotMeta({
           maskedEmail: res.data?.maskedEmail || id,
@@ -487,10 +501,14 @@ const Login = ({ defaultMode = "login" }) => {
     setForgotErrors({});
 
     try {
-      const res = await API.post("/auth/verify-reset-otp", {
-        identifier: forgotData.identifier.trim(),
-        otp: otpCode,
-      });
+      const res = await axios.post(
+        `${API_URL}/auth/verify-reset-otp`,
+        {
+          identifier: forgotData.identifier.trim(),
+          otp: otpCode,
+        },
+        { withCredentials: true }
+      );
 
       if (mounted.current) {
         setForgotMeta((prev) => ({
@@ -535,13 +553,17 @@ const Login = ({ defaultMode = "login" }) => {
     setForgotStatus({ type: "", message: "" });
 
     try {
-      const res = await API.post("/auth/reset-password", {
-        identifier: forgotData.identifier.trim(),
-        resetToken: forgotMeta.resetToken,
-        otp: forgotData.otp.trim(),
-        password: forgotData.newPassword,
-        confirmPassword: forgotData.confirmPassword,
-      });
+      const res = await axios.post(
+        `${API_URL}/auth/reset-password`,
+        {
+          identifier: forgotData.identifier.trim(),
+          resetToken: forgotMeta.resetToken,
+          otp: forgotData.otp.trim(),
+          password: forgotData.newPassword,
+          confirmPassword: forgotData.confirmPassword,
+        },
+        { withCredentials: true }
+      );
 
       if (mounted.current) {
         setForgotStatus({
@@ -588,7 +610,9 @@ const Login = ({ defaultMode = "login" }) => {
     setStatus({ type: "", message: "" });
 
     try {
-      const res = await API.post("/auth/google", authPayload);
+      const res = await axios.post(`${API_URL}/auth/google`, authPayload, {
+        withCredentials: true,
+      });
 
       if (res.data?.token) {
         localStorage.setItem("alka_user_token", res.data.token);

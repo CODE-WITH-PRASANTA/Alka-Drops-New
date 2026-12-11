@@ -26,8 +26,19 @@ import {
   FiArrowRight,
   FiLayers,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import "./DeliveryDispatch.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 const DeliveryDispatch = () => {
   const [deliveryBoys, setDeliveryBoys] = useState([]);
@@ -64,9 +75,9 @@ const DeliveryDispatch = () => {
     try {
       setIsLoading(true);
       const [ridersRes, ordersRes, subsRes] = await Promise.all([
-        API.get("/delivery-boys").catch(() => ({ data: { riders: [] } })),
-        API.get("/orders?paymentStatus=paid").catch(() => ({ data: { orders: [] } })),
-        API.get("/subscription-orders").catch(() => ({ data: { orders: [] } })),
+        axios.get(`${API_URL}/delivery-boys`, getAuthConfig()).catch(() => ({ data: { riders: [] } })),
+        axios.get(`${API_URL}/orders?paymentStatus=paid`, getAuthConfig()).catch(() => ({ data: { orders: [] } })),
+        axios.get(`${API_URL}/subscription-orders`, getAuthConfig()).catch(() => ({ data: { orders: [] } })),
       ]);
 
       const riders = ridersRes.data?.riders || ridersRes.data?.data || [];
@@ -361,9 +372,9 @@ const DeliveryDispatch = () => {
   const handleMarkOutForDelivery = async (task) => {
     try {
       if (task.type === "shop") {
-        await API.put(`/orders/${task.originalId}/status`, { orderStatus: "out_for_delivery" });
+        await axios.put(`${API_URL}/orders/${task.originalId}/status`, { orderStatus: "out_for_delivery" }, getAuthConfig());
       } else {
-        await API.patch(`/subscription-orders/${task.originalId}/status`, { status: "Active" });
+        await axios.patch(`${API_URL}/subscription-orders/${task.originalId}/status`, { status: "Active" }, getAuthConfig());
       }
       fetchData();
     } catch (err) {
@@ -396,24 +407,32 @@ const DeliveryDispatch = () => {
 
     try {
       if (submitModal.taskType === "subscription") {
-        await API.post(`/subscription-orders/${task.originalId}/record-drop`, {
-          bottlesDelivered: submitModal.bottlesDelivered,
-          emptyJarsCollected: submitModal.emptyJarsCollected,
-          emptyJarReason: submitModal.emptyJarReason,
-          deliveredBy: task.assignedRiderName || "Delivery Boy",
-          partnerId: task.assignedPartnerId || "",
-          notes: submitModal.deliveryNotes || "Delivered successfully",
-          proofReceivedBy: submitModal.proofReceivedBy || task.customerName,
-        });
+        await axios.post(
+          `${API_URL}/subscription-orders/${task.originalId}/record-drop`,
+          {
+            bottlesDelivered: submitModal.bottlesDelivered,
+            emptyJarsCollected: submitModal.emptyJarsCollected,
+            emptyJarReason: submitModal.emptyJarReason,
+            deliveredBy: task.assignedRiderName || "Delivery Boy",
+            partnerId: task.assignedPartnerId || "",
+            notes: submitModal.deliveryNotes || "Delivered successfully",
+            proofReceivedBy: submitModal.proofReceivedBy || task.customerName,
+          },
+          getAuthConfig()
+        );
       } else {
-        await API.post(`/orders/${task.originalId}/submit-delivery`, {
-          deliveredBy: task.assignedRiderName || "Delivery Boy",
-          partnerId: task.assignedPartnerId || "",
-          emptyJarsCollected: submitModal.emptyJarsCollected,
-          emptyJarReason: submitModal.emptyJarReason,
-          deliveryNotes: submitModal.deliveryNotes || "Delivered to customer",
-          proofReceivedBy: submitModal.proofReceivedBy || task.customerName,
-        });
+        await axios.post(
+          `${API_URL}/orders/${task.originalId}/submit-delivery`,
+          {
+            deliveredBy: task.assignedRiderName || "Delivery Boy",
+            partnerId: task.assignedPartnerId || "",
+            emptyJarsCollected: submitModal.emptyJarsCollected,
+            emptyJarReason: submitModal.emptyJarReason,
+            deliveryNotes: submitModal.deliveryNotes || "Delivered to customer",
+            proofReceivedBy: submitModal.proofReceivedBy || task.customerName,
+          },
+          getAuthConfig()
+        );
       }
 
       setSubmitModal({

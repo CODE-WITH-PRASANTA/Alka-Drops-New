@@ -19,8 +19,22 @@ import {
   FiCheck,
   FiLayers,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import "./GalleryManagement.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = (extraHeaders = {}) => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...extraHeaders,
+    },
+  };
+};
 
 const DEFAULT_CATEGORIES = [
   "All Categories",
@@ -118,7 +132,7 @@ const GalleryManagement = () => {
   const fetchGalleryItems = async () => {
     try {
       setIsLoading(true);
-      const res = await API.get("/gallery");
+      const res = await axios.get(`${API_URL}/gallery`, getAuthConfig());
       if (res.data?.success && Array.isArray(res.data.items)) {
         setItems(res.data.items);
       } else {
@@ -159,9 +173,11 @@ const GalleryManagement = () => {
       const uploadData = new FormData();
       uploadData.append("image", webpFile);
 
-      const res = await API.post("/upload", uploadData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      const res = await axios.post(
+        `${API_URL}/upload`,
+        uploadData,
+        getAuthConfig({ "Content-Type": "multipart/form-data" })
+      );
 
       const uploadedUrl = res.data?.url || res.data?.fileUrl;
 
@@ -244,7 +260,7 @@ const GalleryManagement = () => {
       };
 
       if (editingId) {
-        const res = await API.put(`/gallery/${editingId}`, payload);
+        const res = await axios.put(`${API_URL}/gallery/${editingId}`, payload, getAuthConfig());
         if (res.data?.success) {
           showToast(`Gallery item "${formData.title}" updated successfully!`);
           fetchGalleryItems();
@@ -253,7 +269,7 @@ const GalleryManagement = () => {
           showToast(res.data?.message || "Failed to update item.", "error");
         }
       } else {
-        const res = await API.post("/gallery", payload);
+        const res = await axios.post(`${API_URL}/gallery`, payload, getAuthConfig());
         if (res.data?.success) {
           showToast(`Gallery item "${formData.title}" added to database!`);
           fetchGalleryItems();
@@ -281,7 +297,7 @@ const GalleryManagement = () => {
     );
 
     try {
-      const res = await API.patch(`/gallery/${item._id}/status`);
+      const res = await axios.patch(`${API_URL}/gallery/${item._id}/status`, {}, getAuthConfig());
       if (res.data?.success) {
         showToast(
           `"${item.title}" is now ${newStatus === "active" ? "Visible on Frontend" : "Hidden"}.`
@@ -304,7 +320,7 @@ const GalleryManagement = () => {
 
     try {
       setIsDeleting(true);
-      const res = await API.delete(`/gallery/${deleteTarget._id}`);
+      const res = await axios.delete(`${API_URL}/gallery/${deleteTarget._id}`, getAuthConfig());
       if (res.data?.success) {
         showToast(`Gallery item "${deleteTarget.title}" deleted.`);
         setItems((prev) => prev.filter((i) => i._id !== deleteTarget._id));

@@ -17,8 +17,19 @@ import {
   FiSlash,
   FiDollarSign,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import "./ShopManage.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 const ShopManage = () => {
   const navigate = useNavigate();
@@ -39,7 +50,7 @@ const ShopManage = () => {
     try {
       setIsLoading(true);
       setError("");
-      const res = await API.get("/products?limit=200");
+      const res = await axios.get(`${API_URL}/products?limit=200`, getAuthConfig());
       if (res.data?.products && Array.isArray(res.data.products)) {
         const mapped = res.data.products.map((p, index) => {
           const qty = Number(p.quantity ?? p.stock ?? 0);
@@ -110,7 +121,7 @@ const ShopManage = () => {
 
     setActionLoadingId(id);
     try {
-      await API.delete(`/products/${id}`);
+      await axios.delete(`${API_URL}/products/${id}`, getAuthConfig());
       setStockItems((prev) =>
         prev.filter((item) => item.id !== id && item._id !== id)
       );

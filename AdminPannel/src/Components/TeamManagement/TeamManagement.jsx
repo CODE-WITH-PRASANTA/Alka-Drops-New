@@ -23,8 +23,22 @@ import {
   FiLayers,
   FiCheck,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import "./TeamManagement.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = (extraHeaders = {}) => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...extraHeaders,
+    },
+  };
+};
 
 const DEPARTMENTS = [
   "All Departments",
@@ -135,7 +149,7 @@ const TeamManagement = () => {
   const fetchTeamMembers = async () => {
     try {
       setIsLoading(true);
-      const res = await API.get("/team");
+      const res = await axios.get(`${API_URL}/team`, getAuthConfig());
       if (res.data?.success && Array.isArray(res.data.members)) {
         setMembers(res.data.members);
       } else {
@@ -171,9 +185,11 @@ const TeamManagement = () => {
       const uploadData = new FormData();
       uploadData.append("image", webpFile);
 
-      const res = await API.post("/upload", uploadData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      const res = await axios.post(
+        `${API_URL}/upload`,
+        uploadData,
+        getAuthConfig({ "Content-Type": "multipart/form-data" })
+      );
 
       if (res.data?.success && res.data.url) {
         setFormData((prev) => ({ ...prev, image: res.data.url }));
@@ -271,7 +287,7 @@ const TeamManagement = () => {
       };
 
       if (editingId) {
-        const res = await API.put(`/team/${editingId}`, payload);
+        const res = await axios.put(`${API_URL}/team/${editingId}`, payload, getAuthConfig());
         if (res.data?.success) {
           showToast(`Team member "${formData.name}" updated successfully!`);
           fetchTeamMembers();
@@ -280,7 +296,7 @@ const TeamManagement = () => {
           showToast(res.data?.message || "Failed to update team member.", "error");
         }
       } else {
-        const res = await API.post("/team", payload);
+        const res = await axios.post(`${API_URL}/team`, payload, getAuthConfig());
         if (res.data?.success) {
           showToast(`Team member "${formData.name}" added to database!`);
           fetchTeamMembers();
@@ -308,7 +324,7 @@ const TeamManagement = () => {
     );
 
     try {
-      const res = await API.patch(`/team/${member._id}/status`);
+      const res = await axios.patch(`${API_URL}/team/${member._id}/status`, {}, getAuthConfig());
       if (res.data?.success) {
         showToast(
           `"${member.name}" is now ${newStatus === "active" ? "Visible on Frontend" : "Hidden"}.`
@@ -331,7 +347,7 @@ const TeamManagement = () => {
 
     try {
       setIsDeleting(true);
-      const res = await API.delete(`/team/${deleteTarget._id}`);
+      const res = await axios.delete(`${API_URL}/team/${deleteTarget._id}`, getAuthConfig());
       if (res.data?.success) {
         showToast(`Team member "${deleteTarget.name}" deleted.`);
         setMembers((prev) => prev.filter((m) => m._id !== deleteTarget._id));

@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import API from "../../services/api";
+import axios from "axios";
 import "./BlogMain.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const POSTS_PER_PAGE = 6;
 const ALL_CATEGORY = "All Blogs";
@@ -65,7 +67,7 @@ const BlogMain = () => {
     setIsLoading(true);
     setError(null);
 
-    API.get("/blogs")
+    axios.get(`${API_URL}/blogs`)
       .then((res) => {
         if (!isMounted) return;
         if (res.data && Array.isArray(res.data.blogs)) {

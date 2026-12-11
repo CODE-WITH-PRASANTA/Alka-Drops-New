@@ -23,8 +23,22 @@ import {
   Loader2,
   RefreshCw,
 } from "lucide-react";
-import API from "../../services/api";
+import axios from "axios";
 import "./AddStock.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = (extraHeaders = {}) => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...extraHeaders,
+    },
+  };
+};
 
 const CATEGORIES = [
   "Alkaline Water",
@@ -106,7 +120,7 @@ const AddStock = () => {
   const fetchStocks = async () => {
     try {
       setIsLoading(true);
-      const res = await API.get("/products?limit=200");
+      const res = await axios.get(`${API_URL}/products?limit=200`, getAuthConfig());
       if (res.data?.success && Array.isArray(res.data.products)) {
         setStocks(res.data.products);
       }
@@ -132,7 +146,7 @@ const AddStock = () => {
       const loadProductForEdit = async () => {
         try {
           setIsFetchingEdit(true);
-          const res = await API.get(`/products/${editId}`);
+          const res = await axios.get(`${API_URL}/products/${editId}`, getAuthConfig());
           if (res.data?.success && res.data?.product) {
             const p = res.data.product;
             setFormData({
@@ -223,9 +237,11 @@ const AddStock = () => {
         try {
           const uploadData = new FormData();
           uploadData.append("image", selectedFile);
-          const uploadRes = await API.post("/upload", uploadData, {
-            headers: { "Content-Type": "multipart/form-data" },
-          });
+          const uploadRes = await axios.post(
+            `${API_URL}/upload`,
+            uploadData,
+            getAuthConfig({ "Content-Type": "multipart/form-data" })
+          );
           if (uploadRes.data?.success && uploadRes.data?.url) {
             uploadedImageUrl = uploadRes.data.url;
           }
@@ -253,7 +269,7 @@ const AddStock = () => {
       };
 
       if (editId) {
-        const res = await API.put(`/products/${editId}`, payload);
+        const res = await axios.put(`${API_URL}/products/${editId}`, payload, getAuthConfig());
 
         if (res.data?.success) {
           showToast(`Product "${payload.title}" updated successfully in database!`);
@@ -271,7 +287,7 @@ const AddStock = () => {
         return;
       }
 
-      const res = await API.post("/products", payload);
+      const res = await axios.post(`${API_URL}/products`, payload, getAuthConfig());
 
       if (res.data?.success) {
         showToast("Stock added to catalog & saved to database successfully!");
@@ -326,7 +342,7 @@ const AddStock = () => {
         description: editItem.description || "",
       };
 
-      const res = await API.put(`/products/${id}`, payload);
+      const res = await axios.put(`${API_URL}/products/${id}`, payload, getAuthConfig());
 
       if (res.data?.success) {
         showToast("Stock details updated successfully in database!");
@@ -353,7 +369,7 @@ const AddStock = () => {
     try {
       setIsDeleting(true);
       const id = deleteItem._id || deleteItem.id;
-      const res = await API.delete(`/products/${id}`);
+      const res = await axios.delete(`${API_URL}/products/${id}`, getAuthConfig());
 
       if (res.data?.success) {
         showToast("Product deleted from stock and database!");

@@ -15,8 +15,19 @@ import {
   FiPlus,
   FiInbox,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import "./ReviewManagement.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 const ReviewManagement = () => {
   // Live reviews from MongoDB — zero mock / fallback records
@@ -52,7 +63,7 @@ const ReviewManagement = () => {
     try {
       setIsLoading(true);
       setError("");
-      const res = await API.get("/reviews?limit=200");
+      const res = await axios.get(`${API_URL}/reviews?limit=200`, getAuthConfig());
       if (res.data?.success && Array.isArray(res.data.reviews)) {
         setReviews(res.data.reviews);
       } else {
@@ -85,7 +96,7 @@ const ReviewManagement = () => {
     );
 
     try {
-      const res = await API.patch(`/reviews/${id}/status`, { status: nextStatus });
+      const res = await axios.patch(`${API_URL}/reviews/${id}/status`, { status: nextStatus }, getAuthConfig());
       if (res.data?.success && res.data.review) {
         setReviews((prev) =>
           prev.map((r) => (r._id === id ? res.data.review : r))
@@ -114,7 +125,7 @@ const ReviewManagement = () => {
 
     setActionLoadingId(id);
     try {
-      await API.delete(`/reviews/${id}`);
+      await axios.delete(`${API_URL}/reviews/${id}`, getAuthConfig());
       setReviews((prev) => prev.filter((r) => r._id !== id));
     } catch (err) {
       alert(err.response?.data?.message || "Failed to delete review.");
@@ -130,9 +141,11 @@ const ReviewManagement = () => {
 
     setIsSavingReply(true);
     try {
-      const res = await API.post(`/reviews/${replyModal._id}/reply`, {
-        adminReply: replyText,
-      });
+      const res = await axios.post(
+        `${API_URL}/reviews/${replyModal._id}/reply`,
+        { adminReply: replyText },
+        getAuthConfig()
+      );
 
       if (res.data?.success) {
         setReviews((prev) =>
@@ -166,19 +179,23 @@ const ReviewManagement = () => {
 
     setIsCreating(true);
     try {
-      const res = await API.post("/reviews", {
-        name: newReview.customer.trim(),
-        customer: newReview.customer.trim(),
-        role: newReview.role.trim(),
-        product: newReview.product.trim(),
-        rating: Number(newReview.rating),
-        title: newReview.title.trim() || "Customer Review",
-        comment: newReview.comment.trim(),
-        avatar:
-          newReview.avatar.trim() ||
-          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
-        status: "Published",
-      });
+      const res = await axios.post(
+        `${API_URL}/reviews`,
+        {
+          name: newReview.customer.trim(),
+          customer: newReview.customer.trim(),
+          role: newReview.role.trim(),
+          product: newReview.product.trim(),
+          rating: Number(newReview.rating),
+          title: newReview.title.trim() || "Customer Review",
+          comment: newReview.comment.trim(),
+          avatar:
+            newReview.avatar.trim() ||
+            "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
+          status: "Published",
+        },
+        getAuthConfig()
+      );
 
       if (res.data?.success && res.data.review) {
         setReviews((prev) => [res.data.review, ...prev]);

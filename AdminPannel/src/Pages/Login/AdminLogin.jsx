@@ -2,10 +2,8 @@ import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   FiLock,
+  FiUser,
   FiMail,
-  FiPhone,
-  FiShield,
-  FiTruck,
   FiEye,
   FiEyeOff,
   FiCheckCircle,
@@ -14,19 +12,20 @@ import {
   FiArrowLeft,
   FiKey,
 } from "react-icons/fi";
-import { Droplets } from "lucide-react";
+import { Droplets, Truck, PackageCheck, ShieldCheck } from "lucide-react";
 import { useAdminAuth } from "../../context/AdminAuthContext";
-import API from "../../services/api";
+import axios from "axios";
 import "./AdminLogin.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const AdminLogin = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAdminAuth();
 
-  const [activeRole, setActiveRole] = useState("admin"); // 'admin' or 'delivery_boy'
-  const [identifier, setIdentifier] = useState("admin@alkadrops.com");
-  const [password, setPassword] = useState("AlkaAdmin@2026");
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -44,19 +43,6 @@ const AdminLogin = () => {
   const [forgotDemoOtp, setForgotDemoOtp] = useState("");
   const [showForgotNewPassword, setShowForgotNewPassword] = useState(false);
   const [showForgotConfirmPassword, setShowForgotConfirmPassword] = useState(false);
-
-  const handleRoleTabChange = (role) => {
-    setActiveRole(role);
-    setErrorMessage("");
-    setSuccessMessage("");
-    if (role === "admin") {
-      setIdentifier("admin@alkadrops.com");
-      setPassword("AlkaAdmin@2026");
-    } else {
-      setIdentifier("ramesh.delivery@alkadrops.com");
-      setPassword("9823045671");
-    }
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -102,7 +88,7 @@ const AdminLogin = () => {
       setIsSubmitting(true);
       setErrorMessage("");
       setSuccessMessage("");
-      const res = await API.post("/admin-users/send-reset-otp", { identifier: forgotIdentifier.trim() });
+      const res = await axios.post(`${API_URL}/admin-users/send-reset-otp`, { identifier: forgotIdentifier.trim() }, { withCredentials: true });
       if (res.data?.success) {
         setForgotMaskedEmail(res.data.maskedEmail || forgotIdentifier.trim());
         setForgotDemoOtp(res.data.otp || "");
@@ -127,10 +113,14 @@ const AdminLogin = () => {
       setIsSubmitting(true);
       setErrorMessage("");
       setSuccessMessage("");
-      const res = await API.post("/admin-users/verify-reset-otp", {
-        identifier: forgotIdentifier.trim(),
-        otp: forgotOtp.trim(),
-      });
+      const res = await axios.post(
+        `${API_URL}/admin-users/verify-reset-otp`,
+        {
+          identifier: forgotIdentifier.trim(),
+          otp: forgotOtp.trim(),
+        },
+        { withCredentials: true }
+      );
       if (res.data?.success) {
         setForgotResetToken(res.data.resetToken || "");
         setSuccessMessage("Code verified! Now enter your new password.");
@@ -158,13 +148,17 @@ const AdminLogin = () => {
       setIsSubmitting(true);
       setErrorMessage("");
       setSuccessMessage("");
-      const res = await API.post("/admin-users/reset-password", {
-        identifier: forgotIdentifier.trim(),
-        resetToken: forgotResetToken,
-        otp: forgotOtp.trim(),
-        password: forgotNewPassword,
-        confirmPassword: forgotConfirmPassword,
-      });
+      const res = await axios.post(
+        `${API_URL}/admin-users/reset-password`,
+        {
+          identifier: forgotIdentifier.trim(),
+          resetToken: forgotResetToken,
+          otp: forgotOtp.trim(),
+          password: forgotNewPassword,
+          confirmPassword: forgotConfirmPassword,
+        },
+        { withCredentials: true }
+      );
       if (res.data?.success) {
         setSuccessMessage(res.data.message);
         setIdentifier(forgotIdentifier.trim());
@@ -187,75 +181,107 @@ const AdminLogin = () => {
 
   return (
     <div className="AdminLogin-container">
-      <div className="AdminLogin-card">
-        {/* Brand Header */}
-        <div className="AdminLogin-brand">
-          <div className="AdminLogin-logoWrap">
-            <Droplets className="AdminLogin-logoIcon" size={32} />
+      <div className="AdminLogin-shell">
+        {/* LEFT PANEL: Alka Drops Operations Showcase */}
+        <div className="AdminLogin-left">
+          <div className="AdminLogin-leftGlow AdminLogin-leftGlow--one" aria-hidden="true" />
+          <div className="AdminLogin-leftGlow AdminLogin-leftGlow--two" aria-hidden="true" />
+
+          <div className="AdminLogin-leftTop">
+            <div className="AdminLogin-leftBrand">
+              <div className="AdminLogin-logoWrap">
+                <Droplets className="AdminLogin-logoIcon" size={28} />
+              </div>
+              <div>
+                <h2 className="AdminLogin-leftBrandName">ALKA DROPS</h2>
+                <span className="AdminLogin-leftBrandTag">Pure Alkaline Hydration</span>
+              </div>
+            </div>
+
+            <div className="AdminLogin-leftHero">
+              <span className="AdminLogin-pill">
+                <ShieldCheck size={14} />
+                <span>Command &amp; Fleet Portal</span>
+              </span>
+              <h1>
+                Powering Pure Water Delivery Across <span>Bhubaneswar</span>
+              </h1>
+              <p>
+                Unified operations hub for dispatch run sheets, 20L jar inventory,
+                subscription drops, and live rider GPS attendance.
+              </p>
+            </div>
           </div>
-          <h2 className="AdminLogin-brandName">ALKA DROPS</h2>
-          <span className="AdminLogin-portalTag">Operations &amp; Fleet Access Portal</span>
+
+          <div className="AdminLogin-features">
+            <div className="AdminLogin-featureItem">
+              <div className="AdminLogin-featureIcon">
+                <Truck size={18} />
+              </div>
+              <div>
+                <h3>Live Fleet &amp; GPS Dispatch</h3>
+                <p>Real-time shift check-ins, route tracking, and doorstep delivery proof.</p>
+              </div>
+            </div>
+
+            <div className="AdminLogin-featureItem">
+              <div className="AdminLogin-featureIcon">
+                <PackageCheck size={18} />
+              </div>
+              <div>
+                <h3>20L Jar &amp; Can Reconciliation</h3>
+                <p>Track bottle drops, empty jar returns, and warehouse stock effortlessly.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="AdminLogin-leftFooter">
+            <span className="statusDot" />
+            <span>Encrypted Session • Role-Based Access</span>
+          </div>
         </div>
 
-        {/* Role Segment Tabs */}
-        <div className="AdminLogin-roleTabs">
-          <button
-            type="button"
-            className={`AdminLogin-roleTab ${activeRole === "admin" ? "active" : ""}`}
-            onClick={() => handleRoleTabChange("admin")}
-          >
-            <FiShield />
-            <span>Administrator</span>
-          </button>
-          <button
-            type="button"
-            className={`AdminLogin-roleTab ${activeRole === "delivery_boy" ? "active" : ""}`}
-            onClick={() => handleRoleTabChange("delivery_boy")}
-          >
-            <FiTruck />
-            <span>Delivery Partner</span>
-          </button>
-        </div>
+        {/* RIGHT PANEL: Clean Sign-In Card */}
+        <div className="AdminLogin-right">
+          <div className="AdminLogin-card">
+            <div className="AdminLogin-brand">
+              <div className="AdminLogin-mobileLogo">
+                <Droplets size={24} />
+              </div>
+              <h2 className="AdminLogin-brandName">Welcome Back</h2>
+              <span className="AdminLogin-portalTag">
+                Sign in with your User ID &amp; Password
+              </span>
+            </div>
 
-        {/* Alerts */}
-        {errorMessage && (
-          <div className="AdminLogin-alert error">
-            <FiAlertCircle />
-            <span>{errorMessage}</span>
-          </div>
-        )}
-        {successMessage && (
-          <div className="AdminLogin-alert success">
-            <FiCheckCircle />
-            <span>{successMessage}</span>
-          </div>
-        )}
+            {/* Alerts */}
+            {errorMessage && (
+              <div className="AdminLogin-alert error">
+                <FiAlertCircle />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+            {successMessage && (
+              <div className="AdminLogin-alert success">
+                <FiCheckCircle />
+                <span>{successMessage}</span>
+              </div>
+            )}
 
         {!isForgotMode ? (
           /* Normal Sign In Form */
           <>
             <form onSubmit={handleSubmit} className="AdminLogin-form">
               <div className="AdminLogin-field">
-                <label>
-                  {activeRole === "delivery_boy"
-                    ? "Email or Mobile Number"
-                    : "Admin Email"}
-                </label>
+                <label>User ID</label>
                 <div className="AdminLogin-inputWrap">
-                  {activeRole === "delivery_boy" ? (
-                    <FiPhone className="inputIcon" />
-                  ) : (
-                    <FiMail className="inputIcon" />
-                  )}
+                  <FiUser className="inputIcon" />
                   <input
                     type="text"
-                    placeholder={
-                      activeRole === "delivery_boy"
-                        ? "e.g. ramesh.delivery@alkadrops.com or 9823045671"
-                        : "e.g. admin@alkadrops.com"
-                    }
+                    placeholder="Enter email, partner ID, or mobile"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
+                    autoComplete="username"
                     required
                   />
                 </div>
@@ -263,11 +289,7 @@ const AdminLogin = () => {
 
               <div className="AdminLogin-field">
                 <div className="AdminLogin-fieldHead">
-                  <label>
-                    {activeRole === "delivery_boy"
-                      ? "Password or Mobile Number"
-                      : "Secure Password"}
-                  </label>
+                  <label>Password</label>
                   <button
                     type="button"
                     className="AdminLogin-forgotLink"
@@ -286,13 +308,10 @@ const AdminLogin = () => {
                   <FiLock className="inputIcon" />
                   <input
                     type={showPassword ? "text" : "password"}
-                    placeholder={
-                      activeRole === "delivery_boy"
-                        ? "Enter password or 10-digit mobile number"
-                        : "Enter password"
-                    }
+                    placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
                     required
                   />
                   <button
@@ -304,12 +323,6 @@ const AdminLogin = () => {
                     {showPassword ? <FiEyeOff /> : <FiEye />}
                   </button>
                 </div>
-                {activeRole === "delivery_boy" && (
-                  <span className="AdminLogin-fieldHint">
-                    <FiCheckCircle size={13} style={{ color: "#0d9488", flexShrink: 0 }} />
-                    <span>First-time login? Use your registered 10-digit mobile number as password.</span>
-                  </span>
-                )}
               </div>
 
               <button
@@ -321,50 +334,12 @@ const AdminLogin = () => {
                   "Authenticating..."
                 ) : (
                   <>
-                    <span>Sign In to {activeRole === "admin" ? "Admin Portal" : "Rider App"}</span>
+                    <span>Sign In</span>
                     <FiArrowRight />
                   </>
                 )}
               </button>
             </form>
-
-            {/* Quick Demo Credentials Footer */}
-            <div className="AdminLogin-demoFooter">
-              <span className="demoTitle">One-Tap Quick Demo Credentials:</span>
-              <div className="demoButtons">
-                <button
-                  type="button"
-                  className="demoPill"
-                  onClick={() => handleRoleTabChange("admin")}
-                >
-                  <FiShield size={13} style={{ marginRight: "6px" }} /> Fill Admin (admin@alkadrops.com)
-                </button>
-                <button
-                  type="button"
-                  className="demoPill"
-                  onClick={() => {
-                    setActiveRole("delivery_boy");
-                    setErrorMessage("");
-                    setIdentifier("ramesh.delivery@alkadrops.com");
-                    setPassword("9823045671");
-                  }}
-                >
-                  <FiTruck size={13} style={{ marginRight: "6px" }} /> Fill Rider (ramesh.delivery@alkadrops.com / 9823045671)
-                </button>
-                <button
-                  type="button"
-                  className="demoPill"
-                  onClick={() => {
-                    setActiveRole("delivery_boy");
-                    setErrorMessage("");
-                    setIdentifier("9823045671");
-                    setPassword("9823045671");
-                  }}
-                >
-                  <FiPhone size={13} style={{ marginRight: "6px" }} /> Fill Rider by Mobile (9823045671 / 9823045671)
-                </button>
-              </div>
-            </div>
           </>
         ) : (
           /* OTP-Based Password Reset Flow (Step 1 -> Step 2 -> Step 3) */
@@ -401,7 +376,7 @@ const AdminLogin = () => {
                     <FiMail className="inputIcon" />
                     <input
                       type="text"
-                      placeholder="e.g. admin@alkadrops.com or 9823045671"
+                      placeholder="Enter registered email or mobile number"
                       value={forgotIdentifier}
                       onChange={(e) => setForgotIdentifier(e.target.value)}
                       required
@@ -589,6 +564,8 @@ const AdminLogin = () => {
             </button>
           </div>
         )}
+          </div>
+        </div>
       </div>
     </div>
   );

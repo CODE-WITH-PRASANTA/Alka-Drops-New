@@ -13,10 +13,19 @@ import {
   FileText,
   X,
 } from "lucide-react";
-import API from "../../services/api";
+import axios from "axios";
 import "./BlogCategory.css";
 
-const API_BASE_URL = "http://localhost:5000/api/categories";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 const BlogCategory = () => {
   const [categories, setCategories] = useState([]);
@@ -40,7 +49,7 @@ const BlogCategory = () => {
   const fetchCategories = async () => {
     try {
       setLoading(true);
-      const res = await API.get("/categories");
+      const res = await axios.get(`${API_URL}/categories`, getAuthConfig());
       const data = res.data;
       if (data.success && Array.isArray(data.categories)) {
         setCategories(data.categories);
@@ -49,7 +58,7 @@ const BlogCategory = () => {
       }
     } catch (err) {
       console.error("Error fetching categories:", err);
-      showAlert("error", "Cannot connect to server at http://localhost:5000. Is backend running?");
+      showAlert("error", `Cannot connect to server at ${API_URL}. Is backend running?`);
     } finally {
       setLoading(false);
     }
@@ -107,8 +116,8 @@ const BlogCategory = () => {
     try {
       setIsSaving(true);
       const res = editingId
-        ? await API.put(`/categories/${editingId}`, formData)
-        : await API.post("/categories", formData);
+        ? await axios.put(`${API_URL}/categories/${editingId}`, formData, getAuthConfig())
+        : await axios.post(`${API_URL}/categories`, formData, getAuthConfig());
 
       const data = res.data;
 
@@ -153,7 +162,7 @@ const BlogCategory = () => {
         prev.map((c) => (c._id === cat._id ? { ...c, status: newStatus } : c))
       );
 
-      const res = await API.put(`/categories/${cat._id}`, { status: newStatus });
+      const res = await axios.put(`${API_URL}/categories/${cat._id}`, { status: newStatus }, getAuthConfig());
       const data = res.data;
       if (!data.success) {
         fetchCategories(); // revert
@@ -171,7 +180,7 @@ const BlogCategory = () => {
   const confirmDelete = async () => {
     if (!deleteModal.category) return;
     try {
-      const res = await API.delete(`/categories/${deleteModal.category._id}`);
+      const res = await axios.delete(`${API_URL}/categories/${deleteModal.category._id}`, getAuthConfig());
       const data = res.data;
       if (data.success) {
         showAlert("success", `Category "${deleteModal.category.name}" deleted.`);

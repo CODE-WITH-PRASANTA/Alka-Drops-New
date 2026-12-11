@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import API from "../../services/api";
+import axios from "axios";
 import "./ContactMain.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const CONTACT_INFO = {
   company: "Alka Drops",
@@ -128,7 +130,7 @@ const ContactMain = () => {
     setFormStatus({ type: "", message: "" });
 
     try {
-      const res = await API.post("/contact", {
+      const res = await axios.post(`${API_URL}/contact`, {
         name: formData.name.trim(),
         email: formData.email.trim(),
         phone: formData.phone.trim(),

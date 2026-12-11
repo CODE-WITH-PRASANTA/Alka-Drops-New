@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import API from "../../services/api";
+import axios from "axios";
 import "./NewsBlogStandard.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 import contactImage from "../../assets/news-contact-delivery.png";
 
 const ALL = "All Posts";
@@ -164,7 +166,7 @@ const NewsBlogStandard = () => {
     const loadBlogData = async () => {
       try {
         // 1. Fetch all blogs for recent list & categories
-        const res = await API.get("/blogs");
+        const res = await axios.get(`${API_URL}/blogs`);
         if (!isMounted) return;
 
         const list = res.data?.blogs || [];
@@ -187,7 +189,7 @@ const NewsBlogStandard = () => {
         // 2. Resolve current blog by slug or id, or pick first published
         let activeTargetBlog = null;
         if (slug) {
-          const detailRes = await API.get(`/blogs/${slug}`).catch(() => null);
+          const detailRes = await axios.get(`${API_URL}/blogs/${slug}`).catch(() => null);
           if (detailRes?.data?.blog) {
             activeTargetBlog = detailRes.data.blog;
           } else {
@@ -203,8 +205,8 @@ const NewsBlogStandard = () => {
           setBlog(activeTargetBlog);
           // Fetch live published comments
           try {
-            const commentRes = await API.get(
-              `/comments/blog/${activeTargetBlog.slug || activeTargetBlog._id}`
+            const commentRes = await axios.get(
+              `${API_URL}/comments/blog/${activeTargetBlog.slug || activeTargetBlog._id}`
             );
             if (commentRes.data?.success && Array.isArray(commentRes.data.comments)) {
               setComments(commentRes.data.comments);
@@ -315,7 +317,7 @@ const NewsBlogStandard = () => {
       // Try sending comment to backend if endpoint available
       const blogId = blog._id || blog.id;
       if (blogId) {
-        await API.post(`/blogs/${blogId}/comments`, {
+        await axios.post(`${API_URL}/blogs/${blogId}/comments`, {
           name,
           comment: text,
         }).catch(() => {});

@@ -31,8 +31,21 @@ import {
   FiPlus,
 } from "react-icons/fi";
 import { useShop } from "../../context/ShopContext";
-import API from "../../services/api";
+import axios from "axios";
 import "./Account.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const SERVER_URL = API_URL.replace(/\/api\/?$/, "");
+const getAuthConfig = (extraHeaders = {}) => {
+  const token = localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...extraHeaders,
+    },
+  };
+};
 
 const Account = () => {
   const navigate = useNavigate();
@@ -184,7 +197,7 @@ const Account = () => {
   useEffect(() => {
     const fetchFreshUser = async () => {
       try {
-        const res = await API.get("/auth/me");
+        const res = await axios.get(`${API_URL}/auth/me`, getAuthConfig());
         if (res.data?.success && res.data.user) {
           const fresh = res.data.user;
           setCurrentUser(fresh);
@@ -251,7 +264,7 @@ const Account = () => {
   const fetchMySubscriptions = async () => {
     try {
       setIsLoadingSubOrders(true);
-      const res = await API.get("/subscription-orders/my-subscriptions");
+      const res = await axios.get(`${API_URL}/subscription-orders/my-subscriptions`, getAuthConfig());
       if (res.data?.success && Array.isArray(res.data.orders)) {
         setSubOrders(res.data.orders);
         if (res.data.activeSubscription) {
@@ -280,7 +293,7 @@ const Account = () => {
   const fetchOrders = async () => {
     try {
       setIsLoadingOrders(true);
-      const res = await API.get("/orders/my-orders");
+      const res = await axios.get(`${API_URL}/orders/my-orders`, getAuthConfig());
       if (res.data?.success && Array.isArray(res.data.orders)) {
         setOrders(res.data.orders);
       } else {
@@ -296,7 +309,7 @@ const Account = () => {
   const fetchPlans = async () => {
     try {
       setIsLoadingPlans(true);
-      const res = await API.get("/subscription-plans");
+      const res = await axios.get(`${API_URL}/subscription-plans`);
       if (res.data?.success && Array.isArray(res.data.plans)) {
         setAvailablePlans(res.data.plans.filter((p) => p.status === "Active"));
       }
@@ -344,9 +357,11 @@ const Account = () => {
       const formData = new FormData();
       formData.append("avatar", file);
 
-      const res = await API.post("/auth/profile/avatar", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      const res = await axios.post(
+        `${API_URL}/auth/profile/avatar`,
+        formData,
+        getAuthConfig({ "Content-Type": "multipart/form-data" })
+      );
 
       if (res.data?.success && res.data.user) {
         const fresh = res.data.user;
@@ -379,7 +394,7 @@ const Account = () => {
       setIsUploadingAvatar(true);
       setFeedbackMsg({ type: "", text: "" });
 
-      const res = await API.delete("/auth/profile/avatar");
+      const res = await axios.delete(`${API_URL}/auth/profile/avatar`, getAuthConfig());
       if (res.data?.success && res.data.user) {
         const fresh = res.data.user;
         localStorage.setItem("alka_user", JSON.stringify(fresh));
@@ -407,10 +422,14 @@ const Account = () => {
       setIsSavingProfile(true);
       setFeedbackMsg({ type: "", text: "" });
 
-      const res = await API.put("/auth/profile", {
-        name: profileName.trim(),
-        phone: profilePhone.trim(),
-      });
+      const res = await axios.put(
+        `${API_URL}/auth/profile`,
+        {
+          name: profileName.trim(),
+          phone: profilePhone.trim(),
+        },
+        getAuthConfig()
+      );
 
       if (res.data?.success && res.data.user) {
         localStorage.setItem("alka_user", JSON.stringify(res.data.user));
@@ -588,10 +607,14 @@ const Account = () => {
         }
       }
 
-      const res = await API.put("/auth/profile", {
-        address: updatedPrimary,
-        addresses: currentAddresses,
-      });
+      const res = await axios.put(
+        `${API_URL}/auth/profile`,
+        {
+          address: updatedPrimary,
+          addresses: currentAddresses,
+        },
+        getAuthConfig()
+      );
 
       if (res.data?.success && res.data.user) {
         localStorage.setItem("alka_user", JSON.stringify(res.data.user));
@@ -636,9 +659,13 @@ const Account = () => {
         postalCode: addr.postalCode || "751012",
       };
 
-      const res = await API.put("/auth/profile", {
-        address: newPrimary,
-      });
+      const res = await axios.put(
+        `${API_URL}/auth/profile`,
+        {
+          address: newPrimary,
+        },
+        getAuthConfig()
+      );
 
       if (res.data?.success && res.data.user) {
         localStorage.setItem("alka_user", JSON.stringify(res.data.user));
@@ -688,10 +715,14 @@ const Account = () => {
         );
       }
 
-      const res = await API.put("/auth/profile", {
-        address: currentPrimary,
-        addresses: currentAddresses,
-      });
+      const res = await axios.put(
+        `${API_URL}/auth/profile`,
+        {
+          address: currentPrimary,
+          addresses: currentAddresses,
+        },
+        getAuthConfig()
+      );
 
       if (res.data?.success && res.data.user) {
         localStorage.setItem("alka_user", JSON.stringify(res.data.user));
@@ -721,7 +752,7 @@ const Account = () => {
         postalCode: addr.postalCode || "751012",
       };
 
-      await API.put("/auth/profile", { address: newPrimary });
+      await axios.put(`${API_URL}/auth/profile`, { address: newPrimary }, getAuthConfig());
       const updatedUser = {
         ...currentUser,
         address: newPrimary,
@@ -754,9 +785,13 @@ const Account = () => {
       setIsSavingPassword(true);
       setFeedbackMsg({ type: "", text: "" });
 
-      const res = await API.put("/auth/profile", {
-        password: passwordForm.newPassword,
-      });
+      const res = await axios.put(
+        `${API_URL}/auth/profile`,
+        {
+          password: passwordForm.newPassword,
+        },
+        getAuthConfig()
+      );
 
       if (res.data?.success) {
         setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
@@ -790,7 +825,11 @@ const Account = () => {
       setIsUpdatingSub(true);
       setFeedbackMsg({ type: "", text: "" });
 
-      const res = await API.patch("/subscription-orders/my-subscriptions/toggle-status");
+      const res = await axios.patch(
+        `${API_URL}/subscription-orders/my-subscriptions/toggle-status`,
+        {},
+        getAuthConfig()
+      );
 
       if (res.data?.success && res.data.order) {
         setSubscription(res.data.order);
@@ -830,9 +869,13 @@ const Account = () => {
         nextDeliveryDate: nextDate.toISOString(),
       };
 
-      const res = await API.put("/auth/profile", {
-        subscription: updatedSubscription,
-      });
+      const res = await axios.put(
+        `${API_URL}/auth/profile`,
+        {
+          subscription: updatedSubscription,
+        },
+        getAuthConfig()
+      );
 
       if (res.data?.success && res.data.user) {
         const fresh = res.data.user;
@@ -862,11 +905,15 @@ const Account = () => {
       setIsUpdatingSub(true);
       setFeedbackMsg({ type: "", text: "" });
 
-      const res = await API.patch("/subscription-orders/my-subscriptions/update-schedule", {
-        deliveryFrequency: scheduleForm.cadence,
-        bottlesPerDelivery: Number(scheduleForm.bottlesPerDelivery) || 2,
-        deliverySlot: scheduleForm.deliveryTimeSlot,
-      });
+      const res = await axios.patch(
+        `${API_URL}/subscription-orders/my-subscriptions/update-schedule`,
+        {
+          deliveryFrequency: scheduleForm.cadence,
+          bottlesPerDelivery: Number(scheduleForm.bottlesPerDelivery) || 2,
+          deliverySlot: scheduleForm.deliveryTimeSlot,
+        },
+        getAuthConfig()
+      );
 
       if (res.data?.success && res.data.order) {
         setSubscription(res.data.order);
@@ -905,10 +952,14 @@ const Account = () => {
         pricePerDelivery: Number(String(plan.price).replace(/[^0-9.]/g, "")) || 120,
       };
 
-      const res = await API.put("/auth/profile", {
-        subscription: updatedSubscription,
-        plan: plan.title,
-      });
+      const res = await axios.put(
+        `${API_URL}/auth/profile`,
+        {
+          subscription: updatedSubscription,
+          plan: plan.title,
+        },
+        getAuthConfig()
+      );
 
       if (res.data?.success && res.data.user) {
         const fresh = res.data.user;
@@ -937,7 +988,7 @@ const Account = () => {
       return;
     }
     try {
-      await API.post("/auth/logout").catch(() => {});
+      await axios.post(`${API_URL}/auth/logout`, {}, getAuthConfig()).catch(() => {});
     } catch {}
     localStorage.removeItem("alka_user");
     localStorage.removeItem("alka_user_token");
@@ -991,7 +1042,7 @@ const Account = () => {
                     src={
                       currentUser.avatar.startsWith("http")
                         ? currentUser.avatar
-                        : `http://localhost:5000${currentUser.avatar}`
+                        : `${SERVER_URL}${currentUser.avatar}`
                     }
                     alt=""
                     referrerPolicy="no-referrer"
@@ -1175,7 +1226,7 @@ const Account = () => {
                           src={
                             currentUser.avatar.startsWith("http")
                               ? currentUser.avatar
-                              : `http://localhost:5000${currentUser.avatar}`
+                              : `${SERVER_URL}${currentUser.avatar}`
                           }
                           alt=""
                           referrerPolicy="no-referrer"

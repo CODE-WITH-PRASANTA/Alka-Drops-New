@@ -18,8 +18,20 @@ import {
   FiMail,
   FiBookOpen,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import "./BlogComments.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = (extraConfig = {}) => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+    ...extraConfig,
+  };
+};
 
 const BlogComments = () => {
   const [comments, setComments] = useState([]);
@@ -58,14 +70,17 @@ const BlogComments = () => {
       setIsLoading(true);
 
       const [commentsRes, blogsRes] = await Promise.all([
-        API.get("/comments", {
-          params: {
-            status: statusFilter !== "all" ? statusFilter : undefined,
-            blogId: selectedBlog !== "all" ? selectedBlog : undefined,
-            search: search.trim() || undefined,
-          },
-        }),
-        API.get("/blogs"),
+        axios.get(
+          `${API_URL}/comments`,
+          getAuthConfig({
+            params: {
+              status: statusFilter !== "all" ? statusFilter : undefined,
+              blogId: selectedBlog !== "all" ? selectedBlog : undefined,
+              search: search.trim() || undefined,
+            },
+          })
+        ),
+        axios.get(`${API_URL}/blogs`, getAuthConfig()),
       ]);
 
       if (commentsRes.data?.success) {
@@ -135,9 +150,11 @@ const BlogComments = () => {
     }));
 
     try {
-      const res = await API.patch(`/comments/${comment._id}/status`, {
-        status: newStatus,
-      });
+      const res = await axios.patch(
+        `${API_URL}/comments/${comment._id}/status`,
+        { status: newStatus },
+        getAuthConfig()
+      );
 
       if (res.data?.success) {
         showToast(
@@ -169,10 +186,14 @@ const BlogComments = () => {
 
     try {
       setIsSubmittingReply(true);
-      const res = await API.post(`/comments/${replyTarget._id}/reply`, {
-        replyText: replyText.trim(),
-        adminName: "Alka Drops Admin",
-      });
+      const res = await axios.post(
+        `${API_URL}/comments/${replyTarget._id}/reply`,
+        {
+          replyText: replyText.trim(),
+          adminName: "Alka Drops Admin",
+        },
+        getAuthConfig()
+      );
 
       if (res.data?.success) {
         showToast(`Reply published to ${replyTarget.name}'s comment!`);
@@ -198,7 +219,7 @@ const BlogComments = () => {
 
     try {
       setIsDeleting(true);
-      const res = await API.delete(`/comments/${deleteTarget._id}`);
+      const res = await axios.delete(`${API_URL}/comments/${deleteTarget._id}`, getAuthConfig());
 
       if (res.data?.success) {
         showToast("Comment deleted successfully.");

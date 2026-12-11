@@ -19,9 +19,11 @@ import {
   Minus,
   Check,
 } from "lucide-react";
-import API from "../../services/api";
+import axios from "axios";
 import { useShop } from "../../context/ShopContext";
 import "./ShopCards.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=900&auto=format&fit=crop&q=85";
@@ -68,7 +70,7 @@ const ShopCards = () => {
     try {
       setIsLoading(true);
       setLoadError(null);
-      const res = await API.get("/products?limit=150");
+      const res = await axios.get(`${API_URL}/products?limit=150`);
       if (res.data?.success && Array.isArray(res.data.products)) {
         setProducts(res.data.products);
       } else {

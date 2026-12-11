@@ -6,8 +6,8 @@
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 
 .AlkaDash {
-  padding: 24px 32px 60px;
-  background-color: #f8fafc;
+  padding: 26px 32px 64px;
+  background: linear-gradient(180deg, #f0fdfa 0%, #f8fafc 200px, #f8fafc 100%);
   min-height: calc(100vh - 60px);
   font-family: "Plus Jakarta Sans", "Inter", sans-serif;
   color: #0f172a;
@@ -119,21 +119,42 @@
 .AlkaDash-kpiCard {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 18px 20px;
+  border-radius: 18px;
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-  transition: all 0.2s ease;
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.03),
+    0 10px 24px rgba(15, 23, 42, 0.03);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
   position: relative;
   overflow: hidden;
 }
 
+.AlkaDash-kpiCard::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #0d9488, #0284c7);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
 .AlkaDash-kpiCard:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
-  border-color: #cbd5e1;
+  transform: translateY(-3px);
+  box-shadow:
+    0 12px 28px rgba(15, 23, 42, 0.08),
+    0 4px 10px rgba(13, 148, 136, 0.08);
+  border-color: #99f6e4;
+}
+
+.AlkaDash-kpiCard:hover::before,
+.AlkaDash-kpiCard.revCard::before {
+  opacity: 1;
 }
 
 .AlkaDash-kpiCard.revCard {
@@ -224,12 +245,22 @@
 .AlkaDash-panelCard {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 18px;
-  padding: 22px 24px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  border-radius: 20px;
+  padding: 24px 26px;
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.03),
+    0 12px 28px rgba(15, 23, 42, 0.04);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.AlkaDash-panelCard:hover {
+  border-color: #cbd5e1;
+  box-shadow:
+    0 4px 12px rgba(15, 23, 42, 0.04),
+    0 16px 36px rgba(15, 23, 42, 0.06);
 }
 
 .AlkaDash-panelHead {
@@ -730,20 +761,20 @@
 .AlkaDash-quickActionCard {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 16px 18px;
+  border-radius: 16px;
+  padding: 18px 20px;
   display: flex;
   align-items: center;
   gap: 14px;
   text-decoration: none;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-  transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
 .AlkaDash-quickActionCard:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   border-color: #0d9488;
-  box-shadow: 0 6px 16px rgba(13, 148, 136, 0.1);
+  box-shadow: 0 12px 26px rgba(13, 148, 136, 0.14);
 }
 
 .AlkaDash-quickActionCard .qaIcon {

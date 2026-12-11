@@ -13,8 +13,17 @@ import {
   FiShoppingBag,
   FiCalendar,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import "./UserProfileModal.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token = localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 const UserProfileModal = ({
   isOpen,
@@ -73,7 +82,7 @@ const UserProfileModal = ({
   const fetchUserOrders = async () => {
     try {
       setIsLoadingOrders(true);
-      const res = await API.get("/orders/my-orders");
+      const res = await axios.get(`${API_URL}/orders/my-orders`, getAuthConfig());
       if (res.data?.success && Array.isArray(res.data.orders)) {
         setOrders(res.data.orders);
       } else {
@@ -94,10 +103,14 @@ const UserProfileModal = ({
       setIsSaving(true);
       setStatusMsg({ type: "", text: "" });
 
-      const res = await API.put("/auth/profile", {
-        name: name.trim(),
-        phone: phone.trim(),
-      });
+      const res = await axios.put(
+        `${API_URL}/auth/profile`,
+        {
+          name: name.trim(),
+          phone: phone.trim(),
+        },
+        getAuthConfig()
+      );
 
       if (res.data?.success && res.data.user) {
         localStorage.setItem("alka_user", JSON.stringify(res.data.user));
@@ -121,7 +134,7 @@ const UserProfileModal = ({
       setIsSaving(true);
       setStatusMsg({ type: "", text: "" });
 
-      const res = await API.put("/auth/profile", { address });
+      const res = await axios.put(`${API_URL}/auth/profile`, { address }, getAuthConfig());
 
       if (res.data?.success && res.data.user) {
         localStorage.setItem("alka_user", JSON.stringify(res.data.user));

@@ -14,8 +14,19 @@ import {
   FiAward,
 } from "react-icons/fi";
 import { Crown } from "lucide-react";
-import API from "../../services/api";
+import axios from "axios";
 import "./SubscriptionManagement.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 const emptyPlanForm = {
   title: "",
@@ -46,7 +57,7 @@ const SubscriptionManagement = () => {
   const fetchPlans = async () => {
     setLoading(true);
     try {
-      const res = await API.get("/subscription-plans");
+      const res = await axios.get(`${API_URL}/subscription-plans`, getAuthConfig());
       if (res.data?.plans) {
         setPlans(res.data.plans);
       }
@@ -125,13 +136,13 @@ const SubscriptionManagement = () => {
     setSubmitting(true);
     try {
       if (editingId) {
-        const res = await API.put(`/subscription-plans/${editingId}`, formData);
+        const res = await axios.put(`${API_URL}/subscription-plans/${editingId}`, formData, getAuthConfig());
         setPlans((prev) =>
           prev.map((p) => (p._id === editingId ? res.data.plan : p))
         );
         alert("Subscription plan updated successfully!");
       } else {
-        const res = await API.post("/subscription-plans", formData);
+        const res = await axios.post(`${API_URL}/subscription-plans`, formData, getAuthConfig());
         setPlans((prev) => [...prev, res.data.plan]);
         alert("New subscription plan posted successfully!");
       }
@@ -149,7 +160,7 @@ const SubscriptionManagement = () => {
       return;
     }
     try {
-      await API.delete(`/subscription-plans/${id}`);
+      await axios.delete(`${API_URL}/subscription-plans/${id}`, getAuthConfig());
       setPlans((prev) => prev.filter((p) => p._id !== id));
     } catch (err) {
       alert("Failed to delete plan.");
@@ -160,9 +171,11 @@ const SubscriptionManagement = () => {
   const handleToggleStatus = async (plan) => {
     const newStatus = plan.status === "Active" ? "Inactive" : "Active";
     try {
-      const res = await API.put(`/subscription-plans/${plan._id}`, {
-        status: newStatus,
-      });
+      const res = await axios.put(
+        `${API_URL}/subscription-plans/${plan._id}`,
+        { status: newStatus },
+        getAuthConfig()
+      );
       setPlans((prev) =>
         prev.map((p) => (p._id === plan._id ? res.data.plan : p))
       );
@@ -175,9 +188,11 @@ const SubscriptionManagement = () => {
   const handleToggleFeatured = async (plan) => {
     const newFeatured = !plan.featured;
     try {
-      const res = await API.put(`/subscription-plans/${plan._id}`, {
-        featured: newFeatured,
-      });
+      const res = await axios.put(
+        `${API_URL}/subscription-plans/${plan._id}`,
+        { featured: newFeatured },
+        getAuthConfig()
+      );
       setPlans((prev) =>
         prev.map((p) => (p._id === plan._id ? res.data.plan : p))
       );

@@ -6,8 +6,10 @@ import {
   faInstagram,
   faLinkedinIn,
 } from "@fortawesome/free-brands-svg-icons";
-import API from "../../services/api";
+import axios from "axios";
 import "./Team_Meet.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const XIcon = () => (
   <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
@@ -24,7 +26,7 @@ const Team_Meet = () => {
     try {
       setIsLoading(true);
       setError(null);
-      const res = await API.get("/team?status=active");
+      const res = await axios.get(`${API_URL}/team?status=active`);
       if (res.data?.success && Array.isArray(res.data.members)) {
         setTeamMembers(res.data.members);
       } else {

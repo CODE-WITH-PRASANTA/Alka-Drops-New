@@ -1,53 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import API from "../../services/api";
+import axios from "axios";
 import "./GallaryCards.css";
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
 const CLOSE_DELAY = 400; // ms, must match the CSS transition
-
-const baseImages = [
-  {
-    src: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=1200&q=80",
-    alt: "Fresh drinking water",
-    title: "Fresh Drinking Water",
-    category: "Alkaline Water",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=900&q=80",
-    alt: "Happy children",
-    title: "Happy Little Moments",
-    category: "Family",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=900&q=80",
-    alt: "Water bottle",
-    title: "Pure in Every Bottle",
-    category: "Our Bottles",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=900&q=80",
-    alt: "Healthy lifestyle",
-    title: "Healthy Lifestyle",
-    category: "Wellness",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1530549387789-4c1017266635?auto=format&fit=crop&w=900&q=80",
-    alt: "Refreshing water",
-    title: "Refreshing Taste",
-    category: "Alkaline Water",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=80",
-    alt: "Healthy living",
-    title: "Healthy Living",
-    category: "Wellness",
-  },
-];
-
-const defaultImages = [...baseImages, ...baseImages].map((image, index) => ({
-  ...image,
-  id: index + 1,
-}));
 
 const ITEMS_PER_PAGE = 6; // photos shown on each page
 
@@ -105,7 +63,7 @@ const GallaryCards = () => {
     let isMounted = true;
     const fetchGalleryImages = async () => {
       try {
-        const res = await API.get("/gallery", {
+        const res = await axios.get(`${API_URL}/gallery`, {
           params: { status: "active" },
         });
         if (
@@ -135,7 +93,7 @@ const GallaryCards = () => {
     };
   }, []);
 
-  const images = galleryData.length > 0 ? galleryData : defaultImages;
+  const images = galleryData;
   const TOTAL = images.length;
   const TOTAL_PAGES = Math.max(1, Math.ceil(TOTAL / ITEMS_PER_PAGE));
 

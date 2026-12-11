@@ -14,8 +14,19 @@ import {
   FiInbox,
   FiShield,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import "./UserManagement.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 const UserManagement = () => {
   const [users, setUsers] = useState([]);
@@ -32,7 +43,7 @@ const UserManagement = () => {
     try {
       setLoading(true);
       setError("");
-      const res = await API.get("/auth/users?excludeRole=Delivery Boy");
+      const res = await axios.get(`${API_URL}/auth/users?excludeRole=Delivery Boy`, getAuthConfig());
       if (res.data?.users && Array.isArray(res.data.users)) {
         // Exclude Delivery Boy accounts as they are managed exclusively under Delivery Fleet
         const customerAccounts = res.data.users.filter(
@@ -69,7 +80,11 @@ const UserManagement = () => {
     setActionLoadingId(id);
 
     try {
-      const res = await API.patch(`/auth/users/${id}/status`, { status: nextStatus });
+      const res = await axios.patch(
+        `${API_URL}/auth/users/${id}/status`,
+        { status: nextStatus },
+        getAuthConfig()
+      );
       if (res.data?.user?.status) {
         setUsers((prev) =>
           prev.map((u) => (u.id === id || u._id === id ? { ...u, status: res.data.user.status } : u))
@@ -94,7 +109,7 @@ const UserManagement = () => {
 
     setActionLoadingId(id);
     try {
-      await API.delete(`/auth/users/${id}`);
+      await axios.delete(`${API_URL}/auth/users/${id}`, getAuthConfig());
       setUsers((prev) => prev.filter((u) => u.id !== id && u._id !== id));
     } catch (err) {
       alert(err.response?.data?.message || "Failed to delete user account.");

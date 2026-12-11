@@ -27,8 +27,19 @@ import {
   FiRotateCcw,
 } from "react-icons/fi";
 import { useAdminAuth } from "../../context/AdminAuthContext";
-import API from "../../services/api";
+import axios from "axios";
 import "./DeliveryBoyDashboard.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 // Safely format any address input into a clean string (prevents object rendering errors)
 const safeAddressText = (addr, fallback = "") => {
@@ -294,10 +305,10 @@ const DeliveryBoyDashboard = ({ initialTab = "all" }) => {
     try {
       setIsLoading(true);
       const [workRes, attRes, ordersRes, subsRes] = await Promise.all([
-        API.get("/admin-users/delivery-work").catch(() => ({ data: { success: false } })),
-        API.get("/admin-users/attendance").catch(() => ({ data: { attendance: [] } })),
-        API.get("/orders?paymentStatus=paid").catch(() => ({ data: { orders: [] } })),
-        API.get("/subscription-orders").catch(() => ({ data: { orders: [] } })),
+        axios.get(`${API_URL}/admin-users/delivery-work`, getAuthConfig()).catch(() => ({ data: { success: false } })),
+        axios.get(`${API_URL}/admin-users/attendance`, getAuthConfig()).catch(() => ({ data: { attendance: [] } })),
+        axios.get(`${API_URL}/orders?paymentStatus=paid`, getAuthConfig()).catch(() => ({ data: { orders: [] } })),
+        axios.get(`${API_URL}/subscription-orders`, getAuthConfig()).catch(() => ({ data: { orders: [] } })),
       ]);
 
       const wData = workRes.data?.success ? { ...workRes.data } : {};
@@ -367,7 +378,7 @@ const DeliveryBoyDashboard = ({ initialTab = "all" }) => {
         address: addr,
       };
 
-      const res = await API.post("/admin-users/attendance/clock-in", payload);
+      const res = await axios.post(`${API_URL}/admin-users/attendance/clock-in`, payload, getAuthConfig());
       if (res.data?.success) {
         showToast(`Marked Present! Shift started at ${addr}`);
         await refreshUser();
@@ -397,7 +408,7 @@ const DeliveryBoyDashboard = ({ initialTab = "all" }) => {
         address: addr,
       };
 
-      const res = await API.post("/admin-users/attendance/clock-out", payload);
+      const res = await axios.post(`${API_URL}/admin-users/attendance/clock-out`, payload, getAuthConfig());
       if (res.data?.success) {
         showToast(`Shift ended! Clocked out at ${addr}`);
         await refreshUser();
@@ -414,9 +425,9 @@ const DeliveryBoyDashboard = ({ initialTab = "all" }) => {
   const handleMarkOut = async (taskId, type) => {
     try {
       if (type === "shop") {
-        await API.put(`/orders/${taskId}/status`, { orderStatus: "out_for_delivery" });
+        await axios.put(`${API_URL}/orders/${taskId}/status`, { orderStatus: "out_for_delivery" }, getAuthConfig());
       } else {
-        await API.patch(`/subscription-orders/${taskId}/status`, { status: "Active" });
+        await axios.patch(`${API_URL}/subscription-orders/${taskId}/status`, { status: "Active" }, getAuthConfig());
       }
       showToast("Status updated to Out for Delivery.");
       fetchWorkAndAttendance();
@@ -450,24 +461,32 @@ const DeliveryBoyDashboard = ({ initialTab = "all" }) => {
       const task = submitModal.item;
 
       if (submitModal.taskType === "subscription") {
-        await API.post(`/subscription-orders/${task._id}/record-drop`, {
-          bottlesDelivered: submitModal.bottlesDelivered,
-          emptyJarsCollected: submitModal.emptyJarsCollected,
-          emptyJarReason: submitModal.emptyJarReason,
-          deliveredBy: adminUser.name,
-          partnerId: adminUser.partnerId,
-          notes: submitModal.deliveryNotes,
-          proofReceivedBy: submitModal.proofReceivedBy,
-        });
+        await axios.post(
+          `${API_URL}/subscription-orders/${task._id}/record-drop`,
+          {
+            bottlesDelivered: submitModal.bottlesDelivered,
+            emptyJarsCollected: submitModal.emptyJarsCollected,
+            emptyJarReason: submitModal.emptyJarReason,
+            deliveredBy: adminUser.name,
+            partnerId: adminUser.partnerId,
+            notes: submitModal.deliveryNotes,
+            proofReceivedBy: submitModal.proofReceivedBy,
+          },
+          getAuthConfig()
+        );
       } else {
-        await API.post(`/orders/${task._id}/submit-delivery`, {
-          deliveredBy: adminUser.name,
-          partnerId: adminUser.partnerId,
-          emptyJarsCollected: submitModal.emptyJarsCollected,
-          emptyJarReason: submitModal.emptyJarReason,
-          deliveryNotes: submitModal.deliveryNotes,
-          proofReceivedBy: submitModal.proofReceivedBy,
-        });
+        await axios.post(
+          `${API_URL}/orders/${task._id}/submit-delivery`,
+          {
+            deliveredBy: adminUser.name,
+            partnerId: adminUser.partnerId,
+            emptyJarsCollected: submitModal.emptyJarsCollected,
+            emptyJarReason: submitModal.emptyJarReason,
+            deliveryNotes: submitModal.deliveryNotes,
+            proofReceivedBy: submitModal.proofReceivedBy,
+          },
+          getAuthConfig()
+        );
       }
 
       setSubmitModal({ isOpen: false, item: null, isSubmitting: false });
@@ -631,11 +650,11 @@ const DeliveryBoyDashboard = ({ initialTab = "all" }) => {
 
   const partner = workData?.deliveryPartner || {
     name: adminUser?.name || "Delivery Partner",
-    partnerId: adminUser?.partnerId || "ALK-DB-001",
+    partnerId: adminUser?.partnerId || "—",
     phone: adminUser?.phone || "N/A",
-    route: "Central Bhubaneswar",
-    vehicleType: "Electric Van",
-    vehicleNumber: "OD-02-AK-2026",
+    route: adminUser?.route || "Assigned Route",
+    vehicleType: adminUser?.vehicleType || "Fleet Vehicle",
+    vehicleNumber: adminUser?.vehicleNumber || "—",
   };
 
   return (

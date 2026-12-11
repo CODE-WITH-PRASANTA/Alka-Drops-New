@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import API from "../../services/api";
+import axios from "axios";
 import "./HomeNews.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const AUTOPLAY_DELAY = 3500; // ms between slides
 const MAX_PER_VIEW = 3; // clones needed for a seamless loop
@@ -136,7 +138,7 @@ const HomeNews = () => {
   /* Fetch live articles using Axios */
   useEffect(() => {
     let isMounted = true;
-    API.get("/blogs")
+    axios.get(`${API_URL}/blogs`)
       .then((res) => {
         if (!isMounted) return;
         const list = res.data?.blogs || [];

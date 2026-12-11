@@ -35,10 +35,8 @@ import UserManagement from "./Components/UserManagement/UserManagement";
 import DeliveryBoyId from "./Components/DeliveryBoyId/DeliveryBoyId";
 import AddDeliveryBoy from "./Components/DeliveryBoyId/AddDeliveryBoy";
 import DeliveryBoyDetail from "./Components/DeliveryBoyId/DeliveryBoyDetail";
-import AssigningBottle from "./Components/AssigningBottle/AssigningBottle";
 import DeliveryDispatch from "./Components/DeliveryDispatch/DeliveryDispatch";
 import Settings from "./Components/Settings/Settings";
-import ReportManagement from "./Components/ReportManagement/ReportManagement";
 import EnquiryManagement from "./Components/EnquiryManagement/EnquiryManagement";
 import ReviewManagement from "./Components/ReviewManagement/ReviewManagement";
 
@@ -201,16 +199,9 @@ const App = () => {
             <Route path="admin/add-delivery-boy" element={<AddDeliveryBoy />} />
             <Route path="add-delivery-boy" element={<AddDeliveryBoy />} />
 
-            <Route path="admin/assigning-bottle" element={<AssigningBottle />} />
-            <Route path="assigning-bottle" element={<AssigningBottle />} />
-
             {/* SETTINGS */}
             <Route path="admin/settings" element={<Settings />} />
             <Route path="settings" element={<Settings />} />
-
-            {/* REPORT MANAGEMENT */}
-            <Route path="admin/report-management" element={<ReportManagement />} />
-            <Route path="report-management" element={<ReportManagement />} />
 
             {/* ENQUIRY MANAGEMENT */}
             <Route path="admin/enquiry-management" element={<EnquiryManagement />} />

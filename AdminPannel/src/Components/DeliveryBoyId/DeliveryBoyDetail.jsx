@@ -19,8 +19,19 @@ import {
   FiCopy,
   FiHome,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import "./DeliveryBoyDetail.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 const DeliveryBoyDetail = () => {
   const { id } = useParams();
@@ -44,7 +55,7 @@ const DeliveryBoyDetail = () => {
     try {
       setIsLoading(true);
       setError("");
-      const res = await API.get(`/delivery-boys/${id}`);
+      const res = await axios.get(`${API_URL}/delivery-boys/${id}`, getAuthConfig());
       if (res.data?.success && res.data.rider) {
         setRider(res.data.rider);
       } else {
@@ -76,9 +87,11 @@ const DeliveryBoyDetail = () => {
     setNotification(`Status updated to "${nextStatus}".`);
 
     try {
-      await API.patch(`/delivery-boys/${rider._id || rider.partnerId}/status`, {
-        status: nextStatus,
-      });
+      await axios.patch(
+        `${API_URL}/delivery-boys/${rider._id || rider.partnerId}/status`,
+        { status: nextStatus },
+        getAuthConfig()
+      );
     } catch (err) {
       setRider((prev) => ({ ...prev, status: current }));
       setError(err.response?.data?.message || "Failed to update duty status.");
@@ -98,7 +111,7 @@ const DeliveryBoyDetail = () => {
     }
 
     try {
-      await API.delete(`/delivery-boys/${rider._id || rider.partnerId}`);
+      await axios.delete(`${API_URL}/delivery-boys/${rider._id || rider.partnerId}`, getAuthConfig());
       navigate("/admin/delivery-boy-id");
     } catch (err) {
       alert(err.response?.data?.message || "Failed to delete delivery agent.");

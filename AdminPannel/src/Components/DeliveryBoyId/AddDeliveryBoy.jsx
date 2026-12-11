@@ -20,8 +20,22 @@ import {
   FiCheck,
   FiCopy,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import "./AddDeliveryBoy.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = (extraHeaders = {}) => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...extraHeaders,
+    },
+  };
+};
 
 const initialFormState = {
   name: "",
@@ -127,9 +141,11 @@ const AddDeliveryBoy = () => {
       const uploadData = new FormData();
       uploadData.append("image", file);
 
-      const res = await API.post("/upload", uploadData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      const res = await axios.post(
+        `${API_URL}/upload`,
+        uploadData,
+        getAuthConfig({ "Content-Type": "multipart/form-data" })
+      );
 
       const serverUrl = res.data?.url || res.data?.fileUrl;
       if (serverUrl) {
@@ -197,9 +213,11 @@ const AddDeliveryBoy = () => {
         try {
           const uploadData = new FormData();
           uploadData.append("image", profileFile);
-          const uploadRes = await API.post("/upload", uploadData, {
-            headers: { "Content-Type": "multipart/form-data" },
-          });
+          const uploadRes = await axios.post(
+            `${API_URL}/upload`,
+            uploadData,
+            getAuthConfig({ "Content-Type": "multipart/form-data" })
+          );
           finalAvatarUrl = uploadRes.data?.url || uploadRes.data?.fileUrl || "";
         } catch (uploadErr) {
           console.error("Failed to upload avatar image:", uploadErr);
@@ -225,7 +243,7 @@ const AddDeliveryBoy = () => {
         avatar: finalAvatarUrl || "",
       };
 
-      const res = await API.post("/delivery-boys", payload);
+      const res = await axios.post(`${API_URL}/delivery-boys`, payload, getAuthConfig());
 
       if (res.data?.success) {
         setSuccessData({

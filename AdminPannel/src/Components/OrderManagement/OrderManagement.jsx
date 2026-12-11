@@ -19,8 +19,19 @@ import {
   FiNavigation,
   FiAlertCircle,
 } from "react-icons/fi";
-import API from "../../services/api";
+import axios from "axios";
 import "./OrderManagement.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 const OrderManagement = () => {
   const [orders, setOrders] = useState([]);
@@ -44,7 +55,7 @@ const OrderManagement = () => {
 
   const fetchDeliveryBoys = async () => {
     try {
-      const res = await API.get("/delivery-boys");
+      const res = await axios.get(`${API_URL}/delivery-boys`, getAuthConfig());
       const list =
         res.data?.riders ||
         res.data?.data ||
@@ -59,7 +70,7 @@ const OrderManagement = () => {
     try {
       setIsLoading(true);
       // Fetch only verified paid orders
-      const res = await API.get("/orders?paymentStatus=paid");
+      const res = await axios.get(`${API_URL}/orders?paymentStatus=paid`, getAuthConfig());
       if (res.data?.orders) {
         // Enforce strict payment validation: only successful paid orders
         const paidOnly = res.data.orders.filter(
@@ -178,9 +189,13 @@ const OrderManagement = () => {
     }
 
     try {
-      await API.put(`/orders/${orderId}/status`, {
-        orderStatus: newStatus.toLowerCase().replace(/\s+/g, "_"),
-      });
+      await axios.put(
+        `${API_URL}/orders/${orderId}/status`,
+        {
+          orderStatus: newStatus.toLowerCase().replace(/\s+/g, "_"),
+        },
+        getAuthConfig()
+      );
     } catch (err) {
       console.error("Failed to update order status on server:", err);
       fetchOrders();
@@ -227,9 +242,13 @@ const OrderManagement = () => {
     }
 
     try {
-      await API.put(`/orders/${orderId}/assign-delivery-boy`, {
-        deliveryBoyId: isClearing ? "unassigned" : deliveryBoyId,
-      });
+      await axios.put(
+        `${API_URL}/orders/${orderId}/assign-delivery-boy`,
+        {
+          deliveryBoyId: isClearing ? "unassigned" : deliveryBoyId,
+        },
+        getAuthConfig()
+      );
     } catch (err) {
       console.error("Failed to assign delivery boy:", err);
       fetchOrders();
@@ -246,14 +265,18 @@ const OrderManagement = () => {
     const ord = deliverySubmitModal.order;
 
     try {
-      const res = await API.post(`/orders/${ord._id}/submit-delivery`, {
-        deliveredBy: ord.assignedDeliveryBoyName || "Delivery Boy",
-        partnerId: ord.assignedDeliveryBoyPartnerId || "",
-        emptyJarsCollected: deliverySubmitModal.emptyJarsCollected,
-        emptyJarReason: deliverySubmitModal.emptyJarReason,
-        deliveryNotes: deliverySubmitModal.deliveryNotes || "Delivered to customer",
-        proofReceivedBy: deliverySubmitModal.proofReceivedBy || ord.customer,
-      });
+      const res = await axios.post(
+        `${API_URL}/orders/${ord._id}/submit-delivery`,
+        {
+          deliveredBy: ord.assignedDeliveryBoyName || "Delivery Boy",
+          partnerId: ord.assignedDeliveryBoyPartnerId || "",
+          emptyJarsCollected: deliverySubmitModal.emptyJarsCollected,
+          emptyJarReason: deliverySubmitModal.emptyJarReason,
+          deliveryNotes: deliverySubmitModal.deliveryNotes || "Delivered to customer",
+          proofReceivedBy: deliverySubmitModal.proofReceivedBy || ord.customer,
+        },
+        getAuthConfig()
+      );
 
       if (res.data?.success) {
         setDeliverySubmitModal({

@@ -21,11 +21,21 @@ import {
   FiPlus,
 } from "react-icons/fi";
 import "./BlogPosting.css";
-import API from "../../services/api";
+import axios from "axios";
 
-const API_BLOGS_URL = "http://localhost:5000/api/blogs";
-const API_UPLOAD_URL = "http://localhost:5000/api/upload";
-const API_CATEGORIES_URL = "http://localhost:5000/api/categories?status=active";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = (extraHeaders = {}) => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...extraHeaders,
+    },
+  };
+};
 
 const DEFAULT_CATEGORIES = [
   "Hydration & Health",
@@ -111,7 +121,7 @@ const BlogPosting = () => {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const res = await API.get("/categories?status=active");
+        const res = await axios.get(`${API_URL}/categories?status=active`, getAuthConfig());
         const data = res.data;
         if (data.success && Array.isArray(data.categories) && data.categories.length > 0) {
           setCategories(data.categories.map((c) => c.name));
@@ -130,7 +140,7 @@ const BlogPosting = () => {
 
       try {
         setIsLoadingBlog(true);
-        const res = await API.get(`/blogs/${editId}`);
+        const res = await axios.get(`${API_URL}/blogs/${editId}`, getAuthConfig());
         const data = res.data;
 
         if (data.success && data.blog) {
@@ -267,9 +277,11 @@ const BlogPosting = () => {
       const formData = new FormData();
       formData.append("image", webpFile);
 
-      const res = await API.post("/upload", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      const res = await axios.post(
+        `${API_URL}/upload`,
+        formData,
+        getAuthConfig({ "Content-Type": "multipart/form-data" })
+      );
 
       const data = res.data;
 
@@ -368,8 +380,8 @@ const BlogPosting = () => {
       };
 
       const res = editingId
-        ? await API.put(`/blogs/${editingId}`, payload)
-        : await API.post("/blogs", payload);
+        ? await axios.put(`${API_URL}/blogs/${editingId}`, payload, getAuthConfig())
+        : await axios.post(`${API_URL}/blogs`, payload, getAuthConfig());
 
       const data = res.data;
 

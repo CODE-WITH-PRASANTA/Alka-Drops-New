@@ -12,7 +12,17 @@ import {
   FiRefreshCw,
 } from "react-icons/fi";
 import { useShop } from "../../context/ShopContext";
-import API from "../../services/api";
+import axios from "axios";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const SERVER_URL = API_URL.replace(/\/api\/?$/, "");
+const getAuthConfig = () => {
+  const token = localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 import "./Navbar.css";
 import logo from "../../assets/ALKA DROPS LOGO.png";
@@ -175,7 +185,7 @@ const Navbar = () => {
     setIsProfileDropdownOpen(false);
     closeMobileMenu();
     try {
-      await API.post("/auth/logout").catch(() => {});
+      await axios.post(`${API_URL}/auth/logout`, {}, getAuthConfig()).catch(() => {});
     } catch {}
     localStorage.removeItem("alka_user");
     localStorage.removeItem("alka_user_token");
@@ -265,7 +275,7 @@ const Navbar = () => {
                   >
                     {currentUser.avatar && !navMobileImgError ? (
                       <img
-                        src={currentUser.avatar.startsWith("http") ? currentUser.avatar : `http://localhost:5000${currentUser.avatar}`}
+                        src={currentUser.avatar.startsWith("http") ? currentUser.avatar : `${SERVER_URL}${currentUser.avatar}`}
                         alt=""
                         referrerPolicy="no-referrer"
                         onError={() => setNavMobileImgError(true)}
@@ -412,7 +422,7 @@ const Navbar = () => {
                 >
                   {currentUser.avatar && !navPillImgError ? (
                     <img
-                      src={currentUser.avatar.startsWith("http") ? currentUser.avatar : `http://localhost:5000${currentUser.avatar}`}
+                      src={currentUser.avatar.startsWith("http") ? currentUser.avatar : `${SERVER_URL}${currentUser.avatar}`}
                       alt=""
                       referrerPolicy="no-referrer"
                       onError={() => setNavPillImgError(true)}
@@ -442,7 +452,7 @@ const Navbar = () => {
                     >
                       {currentUser.avatar && !navDropImgError ? (
                         <img
-                          src={currentUser.avatar.startsWith("http") ? currentUser.avatar : `http://localhost:5000${currentUser.avatar}`}
+                          src={currentUser.avatar.startsWith("http") ? currentUser.avatar : `${SERVER_URL}${currentUser.avatar}`}
                           alt=""
                           referrerPolicy="no-referrer"
                           onError={() => setNavDropImgError(true)}

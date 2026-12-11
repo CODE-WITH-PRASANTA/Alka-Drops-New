@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./Aboutclientfeedback.css";
-import API from "../../services/api";
+import axios from "axios";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const AUTOPLAY_DELAY = 3500; // ms between slides
 const MAX_PER_VIEW = 4; // clones needed for a seamless loop
@@ -68,11 +70,19 @@ const Stars = ({ rating }) => (
 );
 
 const FeedbackCard = ({ testimonial, hidden }) => {
-  const authorName = testimonial.name || testimonial.customer || "Customer";
-  const authorRole = testimonial.role || "Verified Customer";
-  const commentText = testimonial.feedback || testimonial.comment || testimonial.text || "";
+  const authorName = testimonial.customer || testimonial.name || "Customer";
+  const authorRole = testimonial.role || "Verified Customer, Bhubaneswar";
+  const commentText = testimonial.comment || testimonial.feedback || testimonial.text || "";
   const ratingValue = Number(testimonial.rating) || 5;
   const authorImage = testimonial.image || testimonial.avatar;
+  const productName = testimonial.product || "";
+  const isVerified = testimonial.verified !== false;
+  const reviewTitle =
+    testimonial.title &&
+    testimonial.title !== "Customer Review" &&
+    testimonial.title !== "Alkaline Water Customer Review"
+      ? testimonial.title
+      : "";
 
   return (
     <article
@@ -85,7 +95,26 @@ const FeedbackCard = ({ testimonial, hidden }) => {
         hidden={hidden}
       />
 
-      <Stars rating={ratingValue} />
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", gap: "8px", flexWrap: "wrap", marginBottom: "6px" }}>
+        <Stars rating={ratingValue} />
+        {isVerified && (
+          <span style={{ fontSize: "11px", fontWeight: "700", color: "#059669", background: "#ecfdf5", padding: "2px 8px", borderRadius: "999px", border: "1px solid #a7f3d0" }}>
+            ✓ Verified Buyer
+          </span>
+        )}
+      </div>
+
+      {productName && (
+        <span style={{ fontSize: "11.5px", fontWeight: "700", color: "#1d4ed8", background: "#eff6ff", padding: "3px 10px", borderRadius: "999px", alignSelf: "flex-start", marginBottom: "8px" }}>
+          {productName}
+        </span>
+      )}
+
+      {reviewTitle && (
+        <h4 style={{ fontSize: "15px", fontWeight: "800", color: "#0a3fb8", margin: "0 0 8px", textAlign: "left", width: "100%" }}>
+          &ldquo;{reviewTitle}&rdquo;
+        </h4>
+      )}
 
       <p className="about-feedback-text">{commentText}</p>
 
@@ -149,7 +178,7 @@ const Aboutclientfeedback = () => {
     const fetchReviews = async () => {
       try {
         setIsLoading(true);
-        const res = await API.get("/reviews", {
+        const res = await axios.get(`${API_URL}/reviews`, {
           params: { status: "Published" },
         });
         if (isMounted) {
@@ -324,7 +353,16 @@ const Aboutclientfeedback = () => {
   };
 
   const activeDot = TOTAL > 0 ? currentIndex % TOTAL : 0;
-  const clones = TOTAL > 0 ? testimonials.slice(0, Math.min(TOTAL, MAX_PER_VIEW)) : [];
+
+  /* Ensure enough clones to cover visible card slots */
+  const clones = useMemo(() => {
+    if (TOTAL === 0) return [];
+    const list = [];
+    while (list.length < Math.max(visibleCards, MAX_PER_VIEW)) {
+      list.push(...testimonials);
+    }
+    return list.slice(0, Math.max(visibleCards, MAX_PER_VIEW));
+  }, [testimonials, TOTAL, visibleCards]);
 
   return (
     <section

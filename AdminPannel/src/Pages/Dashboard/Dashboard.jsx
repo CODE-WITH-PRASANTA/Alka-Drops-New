@@ -34,8 +34,19 @@ import {
   Pie,
   Cell,
 } from "recharts";
-import API from "../../services/api";
+import axios from "axios";
 import "./Dashboard.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token =
+    localStorage.getItem("alka_admin_token") ||
+    localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 
 const Dashboard = () => {
   const [orders, setOrders] = useState([]);
@@ -49,10 +60,10 @@ const Dashboard = () => {
     try {
       setIsLoading(true);
       const [ordersRes, subsRes, ridersRes, prodsRes] = await Promise.all([
-        API.get("/orders?paymentStatus=paid").catch(() => ({ data: { orders: [] } })),
-        API.get("/subscription-orders").catch(() => ({ data: { orders: [] } })),
-        API.get("/delivery-boys").catch(() => ({ data: { riders: [] } })),
-        API.get("/products").catch(() => ({ data: [] })),
+        axios.get(`${API_URL}/orders?paymentStatus=paid`, getAuthConfig()).catch(() => ({ data: { orders: [] } })),
+        axios.get(`${API_URL}/subscription-orders`, getAuthConfig()).catch(() => ({ data: { orders: [] } })),
+        axios.get(`${API_URL}/delivery-boys`, getAuthConfig()).catch(() => ({ data: { riders: [] } })),
+        axios.get(`${API_URL}/products`, getAuthConfig()).catch(() => ({ data: [] })),
       ]);
 
       const paidOrders = ordersRes.data?.orders || [];

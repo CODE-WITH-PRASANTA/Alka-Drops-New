@@ -1,35 +1,11 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useParams } from "react-router-dom";
-import API from "../../services/api";
+import axios from "axios";
 import "./BlogCommentsSection.css";
 
-import jamesImage from "../../assets/1st-comment.jpg";
-import tysonImage from "../../assets/2nd-comment.jpg";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const MAX_MESSAGE_LENGTH = 1000;
-
-// Fallback initial comments if database is fresh
-const defaultStaticComments = [
-  {
-    id: "seed-1",
-    name: "James Hayden",
-    date: "JAN 31, 2021 at 2:40pm",
-    message:
-      "Proin ac quam et lectus vestibulum blandit. Nunc maximus nibh at placerat tincidunt. Nam sem lacus, ornare non ante sed, ultricies",
-    avatar: jamesImage,
-    replies: [
-      {
-        id: "seed-2",
-        name: "Tyson Matthew",
-        date: "JAN 31, 2021 at 2:40pm",
-        message:
-          "Proin ac quam et lectus vestibulum blandit. Nunc maximus nibh at placerat tincidunt. Nam sem lacus, ornare non ante sed, ultricies",
-        avatar: tysonImage,
-        replies: [],
-      },
-    ],
-  },
-];
 
 const countComments = (items) =>
   items.reduce(
@@ -192,7 +168,7 @@ const BlogCommentsSection = () => {
       // If no slug in URL, resolve from first published blog
       let targetSlug = slug;
       if (!targetSlug) {
-        const blogsRes = await API.get("/blogs");
+        const blogsRes = await axios.get(`${API_URL}/blogs`);
         if (blogsRes.data?.blogs && blogsRes.data.blogs.length > 0) {
           targetSlug = blogsRes.data.blogs[0].slug || blogsRes.data.blogs[0]._id;
         }
@@ -200,22 +176,18 @@ const BlogCommentsSection = () => {
 
       if (targetSlug) {
         setResolvedSlug(targetSlug);
-        const res = await API.get(`/comments/blog/${targetSlug}`);
+        const res = await axios.get(`${API_URL}/comments/blog/${targetSlug}`);
         if (res.data?.success && Array.isArray(res.data.comments)) {
-          if (res.data.comments.length > 0) {
-            setComments(res.data.comments);
-          } else {
-            setComments(defaultStaticComments);
-          }
+          setComments(res.data.comments);
         } else {
-          setComments(defaultStaticComments);
+          setComments([]);
         }
       } else {
-        setComments(defaultStaticComments);
+        setComments([]);
       }
     } catch (err) {
       console.error("Error loading blog comments:", err);
-      setComments(defaultStaticComments);
+      setComments([]);
     } finally {
       setIsLoading(false);
     }
@@ -285,7 +257,7 @@ const BlogCommentsSection = () => {
         parentCommentId: replyTo ? replyTo.id : null,
       };
 
-      const res = await API.post("/comments", payload);
+      const res = await axios.post(`${API_URL}/comments`, payload);
 
       if (res.data?.success) {
         // Success: comment was saved as draft for moderation

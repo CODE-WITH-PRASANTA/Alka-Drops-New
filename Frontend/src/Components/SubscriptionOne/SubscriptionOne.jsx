@@ -1,6 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import API from "../../services/api";
+import axios from "axios";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const getAuthConfig = () => {
+  const token = localStorage.getItem("alka_user_token");
+  return {
+    withCredentials: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+};
 import {
   FaCheckCircle,
   FaWater,
@@ -43,60 +52,6 @@ const businessNAP = {
   },
 };
 
-const subscriptionPlans = [
-  {
-    id: "basic",
-    title: "Basic Plan",
-    subtitle: "*Home & Small Families",
-    price: "1,499",
-    period: "MO",
-    description:
-      "Ideal 20 litre water supply home delivery package designed for small households in Bhubaneswar.",
-    features: [
-      { text: "Free Doorstep Delivery", icon: <FaTruck /> },
-      { text: "Max 10 Bottles / Month (20L)", icon: <FaWater /> },
-      { text: "Empty Bottle Pickup", icon: <FaRecycle /> },
-      { text: "Max 120 Bottles / Year", icon: <FaWater /> },
-      { text: "Mineral Wellness Water", icon: <FaCheckCircle /> },
-    ],
-    featured: false,
-  },
-  {
-    id: "premium",
-    title: "Premium Plan",
-    subtitle: "*BEST VALUE ANNUAL SUBSCRIPTION",
-    price: "2,999",
-    period: "YR",
-    description:
-      "Premium mineral water supply with enriched alkalinity and essential minerals for total wellness.",
-    features: [
-      { text: "Free Express Delivery", icon: <FaTruck /> },
-      { text: "Max 10 Bottles / Month (20L)", icon: <FaWater /> },
-      { text: "Empty Bottle Pickup", icon: <FaRecycle /> },
-      { text: "Max 120 Bottles / Year", icon: <FaWater /> },
-      { text: "Mineral Wellness Water", icon: <FaCheckCircle /> },
-    ],
-    featured: true,
-  },
-  {
-    id: "advanced",
-    title: "Advanced Plan",
-    subtitle: "*Workplaces, Gyms & Studios",
-    price: "2,199",
-    period: "MO",
-    description:
-      "High-demand drinking water supply for corporate offices, gyms, and commercial centers across Bhubaneswar.",
-    features: [
-      { text: "Priority Free Delivery", icon: <FaTruck /> },
-      { text: "Max 15 Bottles / Month (20L)", icon: <FaWater /> },
-      { text: "Empty Bottle Pickup", icon: <FaRecycle /> },
-      { text: "Flexible Bottle Replacements", icon: <FaRecycle /> },
-      { text: "Certified Pure Mineral Water", icon: <FaCheckCircle /> },
-    ],
-    featured: false,
-  },
-];
-
 const getFeatureIcon = (text = "") => {
   const lower = text.toLowerCase();
   if (lower.includes("delivery") || lower.includes("express") || lower.includes("truck")) return <FaTruck />;
@@ -107,7 +62,7 @@ const getFeatureIcon = (text = "") => {
 
 const SubscriptionOne = () => {
   const navigate = useNavigate();
-  const [plans, setPlans] = useState(subscriptionPlans);
+  const [plans, setPlans] = useState([]);
   const [flippedCards, setFlippedCards] = useState({});
 
   // Modal State
@@ -138,7 +93,7 @@ const SubscriptionOne = () => {
   useEffect(() => {
     const fetchPlans = async () => {
       try {
-        const res = await API.get("/subscription-plans");
+        const res = await axios.get(`${API_URL}/subscription-plans`);
         if (res.data?.plans && res.data.plans.length > 0) {
           const formatted = res.data.plans
             .filter((p) => p.status !== "Inactive")
@@ -295,7 +250,7 @@ const SubscriptionOne = () => {
         notes: subForm.notes.trim(),
       };
 
-      const res = await API.post("/subscription-orders", payload);
+      const res = await axios.post(`${API_URL}/subscription-orders`, payload, getAuthConfig());
 
       if (res.data?.success && res.data.order) {
         setConfirmedOrder(res.data.order);

@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import "./TeambreadCrumb.css";
+import "./Teambreadcrumb.css";
 import Background from "../../assets/AlkaDropsBreadCrumb.png";
 
 const TeambreadCrumb = ({ title = "Our Team", activePage }) => {

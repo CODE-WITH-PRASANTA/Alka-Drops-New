@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import "./ServiceBreadCumb.css";
+import "./ServiceBreadcumb.css";
 import Background from "../../assets/AlkaDropsBreadCrumb.png";
 
 const ServiceBreadCrumb = ({ title = "Service", activePage }) => {

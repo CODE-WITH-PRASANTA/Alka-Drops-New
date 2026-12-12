@@ -64,8 +64,7 @@ const LITERS = [
 
 const BADGES = ["None", "Best Seller", "Popular", "New", "Save 12%", "Premium"];
 
-const DEFAULT_IMAGE =
-  "https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=700&auto=format&fit=crop&q=85";
+const DEFAULT_IMAGE = "";
 
 const AddStock = () => {
   const [searchParams] = useSearchParams();
@@ -296,7 +295,6 @@ const AddStock = () => {
         setImagePreview(null);
         if (editorRef.current) editorRef.current.innerHTML = "";
         await fetchStocks();
-        setActiveView("table");
       } else {
         showToast(res.data?.message || "Failed to create product.", "error");
       }
@@ -449,23 +447,6 @@ const AddStock = () => {
           >
             <RefreshCw size={14} className={isLoading ? "spin" : ""} /> Refresh
           </button>
-
-          <div className="AddStock-tab-pills">
-            <button
-              type="button"
-              className={`AddStock-tab-btn ${activeView === "form" ? "active" : ""}`}
-              onClick={() => setActiveView("form")}
-            >
-              <PlusCircle size={15} /> Add Stock Form
-            </button>
-            <button
-              type="button"
-              className={`AddStock-tab-btn ${activeView === "table" ? "active" : ""}`}
-              onClick={() => setActiveView("table")}
-            >
-              <TableIcon size={15} /> Stock Inventory Table ({stocks.length})
-            </button>
-          </div>
         </div>
       </div>
 

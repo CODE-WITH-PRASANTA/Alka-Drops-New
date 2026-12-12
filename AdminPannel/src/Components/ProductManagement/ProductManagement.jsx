@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   FiPackage,
   FiSearch,
@@ -27,6 +28,7 @@ const getAuthConfig = () => {
 };
 
 const ProductManagement = () => {
+  const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -134,7 +136,7 @@ const ProductManagement = () => {
           <div key={p._id} className="ProductManagement-card">
             <div className="ProductManagement-imgBox">
               <img
-                src={p.image || p.coverImage || "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=400"}
+                src={p.image || p.coverImage || ""}
                 alt={p.title || p.name}
               />
               <span className="ProductManagement-catBadge">{p.category || "Water"}</span>
@@ -152,7 +154,14 @@ const ProductManagement = () => {
               <div className="ProductManagement-footer">
                 <span className="ProductManagement-statusPill active"><FiCheckCircle /> Active</span>
                 <div className="ProductManagement-btnGroup">
-                  <button type="button" className="ProductManagement-iconBtn" title="Edit"><FiEdit2 /></button>
+                  <button
+                    type="button"
+                    className="ProductManagement-iconBtn"
+                    title="Edit in Add Stock"
+                    onClick={() => navigate(`/admin/shop/add-stock?edit=${p._id || p.id}`)}
+                  >
+                    <FiEdit2 />
+                  </button>
                 </div>
               </div>
             </div>

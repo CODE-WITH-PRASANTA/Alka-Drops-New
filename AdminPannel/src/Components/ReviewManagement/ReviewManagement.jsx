@@ -189,9 +189,7 @@ const ReviewManagement = () => {
           rating: Number(newReview.rating),
           title: newReview.title.trim() || "Customer Review",
           comment: newReview.comment.trim(),
-          avatar:
-            newReview.avatar.trim() ||
-            "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
+          avatar: newReview.avatar.trim() || "",
           status: "Published",
         },
         getAuthConfig()
@@ -439,16 +437,11 @@ const ReviewManagement = () => {
                 <div className="ReviewManagement-cardTop">
                   <div className="ReviewManagement-userBlock">
                     <img
-                      src={
-                        item.avatar ||
-                        item.image ||
-                        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80"
-                      }
+                      src={item.avatar || item.image || ""}
                       alt={item.customer || item.name}
                       className="ReviewManagement-avatar"
                       onError={(e) => {
-                        e.currentTarget.src =
-                          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80";
+                        e.currentTarget.style.display = "none";
                       }}
                     />
                     <div>

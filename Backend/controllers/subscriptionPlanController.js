@@ -1,70 +1,11 @@
 const SubscriptionPlan = require("../models/SubscriptionPlan");
 
-const defaultPlans = [
-  {
-    title: "Basic Plan",
-    subtitle: "*Home & Small Families",
-    price: "1,499",
-    period: "MO",
-    description: "Ideal 20 litre water supply home delivery package designed for small households in Bhubaneswar.",
-    features: [
-      "Free Doorstep Delivery",
-      "Max 10 Bottles / Month (20L)",
-      "Empty Bottle Pickup",
-      "Max 120 Bottles / Year",
-      "Mineral Wellness Water",
-    ],
-    featured: false,
-    status: "Active",
-    order: 1,
-  },
-  {
-    title: "Premium Plan",
-    subtitle: "*BEST VALUE ANNUAL SUBSCRIPTION",
-    price: "2,999",
-    period: "YR",
-    description: "Premium mineral water supply with enriched alkalinity and essential minerals for total wellness.",
-    features: [
-      "Free Express Delivery",
-      "Max 10 Bottles / Month (20L)",
-      "Empty Bottle Pickup",
-      "Max 120 Bottles / Year",
-      "Mineral Wellness Water",
-    ],
-    featured: true,
-    status: "Active",
-    order: 2,
-  },
-  {
-    title: "Advanced Plan",
-    subtitle: "*Workplaces, Gyms & Studios",
-    price: "2,199",
-    period: "MO",
-    description: "High-demand drinking water supply for corporate offices, gyms, and commercial centers across Bhubaneswar.",
-    features: [
-      "Priority Free Delivery",
-      "Max 15 Bottles / Month (20L)",
-      "Empty Bottle Pickup",
-      "Flexible Bottle Replacements",
-      "Certified Pure Mineral Water",
-    ],
-    featured: false,
-    status: "Active",
-    order: 3,
-  },
-];
-
 // @desc    Get all subscription plans
 // @route   GET /api/subscription-plans
 // @access  Public
 const getPlans = async (req, res, next) => {
   try {
-    let plans = await SubscriptionPlan.find().sort({ order: 1, createdAt: 1 });
-
-    // Auto seed if empty
-    if (plans.length === 0) {
-      plans = await SubscriptionPlan.insertMany(defaultPlans);
-    }
+    const plans = await SubscriptionPlan.find().sort({ order: 1, createdAt: 1 });
 
     res.json({
       success: true,

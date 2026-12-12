@@ -14,8 +14,7 @@ import {
 import { useShop } from "../../context/ShopContext";
 import "./Wishlist.css";
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=700&auto=format&fit=crop&q=85";
+const FALLBACK_IMAGE = "";
 
 const formatPrice = (price) =>
   new Intl.NumberFormat("en-IN", {

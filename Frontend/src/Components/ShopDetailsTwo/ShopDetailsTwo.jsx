@@ -1,5 +1,6 @@
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
 import {
   Star,
   ArrowUpRight,
@@ -8,89 +9,14 @@ import {
   ArrowRight,
   Sparkles,
 } from "lucide-react";
+import { useShop } from "../../context/ShopContext";
 
 import "./ShopDetailsTwo.css";
 
-const products = [
-  {
-    id: 1,
-    name: "Tristique Curabitur Vivamus",
-    category: "Premium Water",
-    description: "Premium quality water container for everyday hydration.",
-    price: 159,
-    oldPrice: 184,
-    rating: 4.9,
-    reviews: 124,
-    badge: "Best Seller",
-    image:
-      "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=800&auto=format&fit=crop&q=85",
-  },
-  {
-    id: 2,
-    name: "Ultricies Rhoncus",
-    category: "Water Bottles",
-    description: "Durable and stylish bottle for daily hydration.",
-    price: 159,
-    oldPrice: 184,
-    rating: 4.8,
-    reviews: 98,
-    badge: "Popular",
-    image:
-      "https://images.unsplash.com/photo-1608270586620-248524c67de9?w=800&auto=format&fit=crop&q=85",
-  },
-  {
-    id: 3,
-    name: "Massa Dictum",
-    category: "Mineral Water",
-    description: "Refreshing mineral water for your everyday needs.",
-    price: 159,
-    oldPrice: 184,
-    rating: 4.7,
-    reviews: 87,
-    badge: "",
-    image:
-      "https://images.unsplash.com/photo-1523362628745-0c100150b504?w=800&auto=format&fit=crop&q=85",
-  },
-  {
-    id: 4,
-    name: "Aqua Pure Classic",
-    category: "Pure Water",
-    description: "Fresh and pure hydration for home and office.",
-    price: 209,
-    oldPrice: 251,
-    rating: 4.9,
-    reviews: 156,
-    badge: "New Arrival",
-    image:
-      "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=800&auto=format&fit=crop&q=85",
-  },
-  {
-    id: 5,
-    name: "Crystal Blue Bottle",
-    category: "Water Bottles",
-    description: "Elegant bottle with a clean, modern design.",
-    price: 293,
-    oldPrice: 352,
-    rating: 4.8,
-    reviews: 76,
-    badge: "",
-    image:
-      "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&auto=format&fit=crop&q=85",
-  },
-  {
-    id: 6,
-    name: "Fresh Drop Water",
-    category: "Mineral Water",
-    description: "Refreshing hydration for every occasion.",
-    price: 134,
-    oldPrice: 167,
-    rating: 4.8,
-    reviews: 112,
-    badge: "Sale",
-    image:
-      "https://images.unsplash.com/photo-1564419320461-6870880221ad?w=800&auto=format&fit=crop&q=85",
-  },
-];
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+const stripHtml = (html = "") =>
+  String(html).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 
 const ShopDetailsTwo = ({
   onProductClick,
@@ -98,6 +24,52 @@ const ShopDetailsTwo = ({
   autoPlay = true,
   speed = 32,
 }) => {
+  const { addToCart } = useShop();
+  const [products, setProducts] = useState([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchProducts = async () => {
+      try {
+        const res = await axios.get(`${API_URL}/products?limit=20`);
+        if (isMounted && res.data?.success && Array.isArray(res.data.products)) {
+          const mapped = res.data.products.map((p) => {
+            const price = Number(p.price) || 0;
+            const disc = Number(p.discount) || 0;
+            const oldPrice =
+              Number(p.oldPrice) > price
+                ? Number(p.oldPrice)
+                : disc > 0 && disc < 100
+                ? Math.round(price / (1 - disc / 100))
+                : 0;
+            return {
+              id: p._id || p.id,
+              _id: p._id,
+              name: p.title || p.name || "Alka Drops Product",
+              category: p.category || "Alkaline Water",
+              description: stripHtml(p.description || ""),
+              price,
+              oldPrice,
+              rating: Number(p.rating) || 4.8,
+              reviews: Number(p.reviewsCount) || 0,
+              badge: p.badge || "",
+              image: p.image || "",
+              size: p.liter || p.size || "Standard",
+            };
+          });
+          setProducts(mapped);
+        }
+      } catch (err) {
+        console.error("Failed to load related products:", err);
+        if (isMounted) setProducts([]);
+      }
+    };
+    fetchProducts();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   const formatPrice = (price) =>
     new Intl.NumberFormat("en-IN", {
       style: "currency",
@@ -116,11 +88,13 @@ const ShopDetailsTwo = ({
 
     if (onAddToCart) {
       onAddToCart(product);
+    } else {
+      addToCart(product);
     }
   };
 
-  // Duplicate products to create a seamless infinite marquee.
-  const sliderProducts = [...products, ...products];
+  // Duplicate products for marquee only when items exist
+  const sliderProducts = products.length > 0 ? [...products, ...products] : [];
 
   return (
     <section className="ShopDetailsTwo">
@@ -262,7 +236,9 @@ const ShopDetailsTwo = ({
                   <div className="ShopDetailsTwo-footer">
                     <div className="ShopDetailsTwo-price">
                       <strong>{formatPrice(product.price)}</strong>
-                      <del>{formatPrice(product.oldPrice)}</del>
+                      {product.oldPrice > product.price && (
+                        <del>{formatPrice(product.oldPrice)}</del>
+                      )}
                     </div>
 
                     <button

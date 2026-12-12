@@ -1,60 +1,74 @@
 import React, { useEffect, useRef, useState } from "react";
+import axios from "axios";
 import { useShop } from "../../context/ShopContext";
 import "./HomeOurProducts.css";
 
-import product1 from "../../assets/ourproduct-1.png";
-import product2 from "../../assets/ourproduct-2.png";
-import product3 from "../../assets/ourproduct-3.png";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
-const products = [
-  {
-    id: 1,
-    image: product1,
-    name: "Alka Drops 20L Water Jar",
-    pack: "1 x 20L Jar",
-    tag: "Best Seller",
-    description:
-      "Our family-size alkaline water jar, ideal for homes and offices. Pure, refreshing and delivered right to your doorstep.",
-    price: 99,
-    oldPrice: 120,
-  },
-  {
-    id: 2,
-    image: product2,
-    name: "Alka Drops 1L Alkaline Bottle",
-    pack: "12 x 1L Bottles",
-    tag: "Daily Pick",
-    description:
-      "Handy 1-litre bottles for work, travel and the gym. Stay refreshed with pure alkaline water wherever your day takes you.",
-    price: 240,
-    oldPrice: 288,
-  },
-  {
-    id: 3,
-    image: product3,
-    name: "Alka Drops 5L Water Can",
-    pack: "2 x 5L Cans",
-    tag: "Great Value",
-    description:
-      "A convenient 5-litre can with an easy-carry handle, perfect for small families, kitchens and weekend trips.",
-    price: 180,
-    oldPrice: 216,
-  },
-];
+const formatPrice = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
 
-const formatPrice = (value) => `₹${value.toLocaleString("en-IN")}`;
+const getDiscount = (price, oldPrice) => {
+  if (!oldPrice || oldPrice <= price) return 0;
+  return Math.round(((oldPrice - price) / oldPrice) * 100);
+};
 
-const getDiscount = (price, oldPrice) =>
-  Math.round(((oldPrice - price) / oldPrice) * 100);
+const stripHtml = (html = "") =>
+  String(html).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 
 const HomeOurProducts = () => {
   const sectionRef = useRef(null);
   const timeoutRef = useRef(null);
 
   const { addToCart } = useShop();
+  const [products, setProducts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isVisible, setIsVisible] = useState(false);
   const [flippedId, setFlippedId] = useState(null); // touch / keyboard
   const [addedId, setAddedId] = useState(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchProducts = async () => {
+      try {
+        setIsLoading(true);
+        const res = await axios.get(`${API_URL}/products?limit=6`);
+        if (isMounted && res.data?.success && Array.isArray(res.data.products)) {
+          const mapped = res.data.products.slice(0, 3).map((p) => {
+            const price = Number(p.price) || 0;
+            const disc = Number(p.discount) || 0;
+            const oldPrice =
+              Number(p.oldPrice) > price
+                ? Number(p.oldPrice)
+                : disc > 0 && disc < 100
+                ? Math.round(price / (1 - disc / 100))
+                : 0;
+            return {
+              id: p._id || p.id,
+              _id: p._id,
+              image: p.image || "",
+              name: p.title || p.name || "Alka Drops Product",
+              pack: p.liter || p.size || "Standard",
+              tag: p.badge || "",
+              description: stripHtml(p.description || ""),
+              price,
+              oldPrice,
+              category: p.category || "Alkaline Water",
+            };
+          });
+          setProducts(mapped);
+        }
+      } catch (err) {
+        console.error("Failed to fetch home products:", err);
+        if (isMounted) setProducts([]);
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    };
+    fetchProducts();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Reveal on scroll
   useEffect(() => {
@@ -95,14 +109,15 @@ const HomeOurProducts = () => {
 
   const handleAddToCart = (product) => {
     addToCart({
-      id: `home-prod-${product.id}`,
+      id: product._id || product.id,
+      _id: product._id,
       name: product.name,
       title: product.name,
       price: product.price,
       oldPrice: product.oldPrice,
       image: product.image,
       size: product.pack,
-      category: "Alkaline Water",
+      category: product.category || "Alkaline Water",
     });
     setAddedId(product.id);
     clearTimeout(timeoutRef.current);
@@ -165,10 +180,14 @@ const HomeOurProducts = () => {
                 <span className="home-our-products__card-top"></span>
 
                 {/* Badges */}
-                <span className="home-our-products__tag">{product.tag}</span>
-                <span className="home-our-products__discount">
-                  {discount}% OFF
-                </span>
+                {product.tag && (
+                  <span className="home-our-products__tag">{product.tag}</span>
+                )}
+                {discount > 0 && (
+                  <span className="home-our-products__discount">
+                    {discount}% OFF
+                  </span>
+                )}
 
                 {/* Simple flip: same bottle on both sides */}
                 <div
@@ -227,7 +246,9 @@ const HomeOurProducts = () => {
 
                   <div className="home-our-products__price">
                     <strong>{formatPrice(product.price)}</strong>
-                    <del>{formatPrice(product.oldPrice)}</del>
+                    {product.oldPrice > product.price && (
+                      <del>{formatPrice(product.oldPrice)}</del>
+                    )}
                   </div>
 
                   <button

@@ -25,8 +25,7 @@ import "./ShopCards.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=900&auto=format&fit=crop&q=85";
+const FALLBACK_IMAGE = "";
 
 const formatPrice = (price) =>
   new Intl.NumberFormat("en-IN", {

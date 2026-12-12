@@ -38,8 +38,7 @@ const getAuthConfig = () => {
   };
 };
 
-const fallbackImage =
-  "https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=700&auto=format&fit=crop&q=85";
+const fallbackImage = "";
 
 // Dynamically load Razorpay SDK
 const loadRazorpayScript = () => {
